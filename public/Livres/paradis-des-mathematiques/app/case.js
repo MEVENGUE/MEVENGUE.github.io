@@ -309,5 +309,5 @@ export function createCase(T) {
     fitBlock(rightBlock,rightHeight,1,valley)
   }
   pose(0,.185,.077,.184,0)
-  return {book,cover,pose,gem}
+  return {book,cover,pose,gem,lid,leftBlock}
 }

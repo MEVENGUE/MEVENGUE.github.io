@@ -2,28 +2,48 @@
 import type { Locale } from '@/i18n';
 import { chapterList, mathBook, readerUrl } from '@/lib/chapters';
 import { withBase } from '@/lib/url';
-const { locale } = Astro.props as {locale: Locale};
+const { locale, autoplay = false } = Astro.props as {locale: Locale; autoplay?: boolean};
 const fr = locale === 'fr';
 const chapters = chapterList(locale);
+const openTitle = fr?'Ouvrir le livre':'Open the book';
+const resetTitle = autoplay ? (fr?'Revoir depuis la couverture':'Restart from the cover') : (fr?'Recentrer le livre':'Reset book view');
 const plates = [
-  { title:fr?'Ouvrir le livre':'Open the book', url: readerUrl(locale) },
+  { title:openTitle, url: readerUrl(locale) },
   chapters[1], chapters[3], chapters[5]
 ];
 ---
-<figure class="specimen" data-specimen data-case={withBase(mathBook.demo!+'case.js')}>
+<figure class="specimen" data-specimen
+  data-book-tour={autoplay ? withBase(mathBook.demo!+'tour.js') : undefined}
+  data-case={autoplay ? undefined : withBase(mathBook.demo!+'case.js')}>
   <div class="drawing">
     <div class="drafting" aria-hidden="true"></div>
     <a class="drawing-fallback" href={plates[0].url}>
       <img src={withBase(mathBook.cover[locale])} alt={mathBook.title[locale]} width="1050" height="1200"/>
     </a>
-    <canvas aria-label={fr ? 'Livre en trois dimensions. Faites glisser pour le tourner ou utilisez les flèches. Appuyez sur Entrée pour lire.' : '3D book. Drag or use arrow keys to rotate. Press Enter to read.'} role="link" tabindex="0" hidden></canvas>
+    {autoplay ? (
+      <a href={plates[0].url} class="tour-link" aria-label={openTitle} hidden>
+        <canvas aria-hidden="true"></canvas>
+      </a>
+    ) : (
+      <canvas aria-label={fr ? 'Livre en trois dimensions. Faites glisser pour le tourner ou utilisez les flèches. Appuyez sur Entrée pour lire.' : '3D book. Drag or use arrow keys to rotate. Press Enter to read.'} role="link" tabindex="0" hidden></canvas>
+    )}
     <button data-pause type="button" aria-label={fr ? 'Pause de l’animation' : 'Pause animation'} title={fr ? 'Lecture / Pause' : 'Play / Pause'} hidden>
       <svg viewBox="0 0 24 24" fill="currentColor" width="17" aria-hidden="true"><path class="stop" d="M6 4h4v16H6zM14 4h4v16h-4z"/><path class="play" d="M7 4v16l13-8z"/></svg>
     </button>
-    <button class="restore" type="button" aria-label={fr ? 'Recentrer le livre' : 'Reset book view'} title={fr ? 'Recentrer' : 'Reset'} hidden>
+    <button class="restore" type="button" aria-label={resetTitle} title={resetTitle} hidden>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" width="17"><path d="M3 4v6h6M3.5 10a9 9 0 1 1 1 7"/></svg>
     </button>
   </div>
+  {autoplay ? (
+    <figcaption class="tour-caption">
+      <a data-current href={plates[0].url} data-chapters={JSON.stringify(chapters.map(c=>[c.title,c.url]))}>
+        <span data-number>{fr?'Couverture':'Cover'}</span>
+        <strong>{openTitle}</strong>
+        <span aria-hidden="true">↗</span>
+      </a>
+      <div class="track" aria-hidden="true" hidden><div></div></div>
+    </figcaption>
+  ) : (
   <figcaption>
     <button type="button" data-prev hidden aria-label={fr ? 'Vue précédente' : 'Previous view'}>←</button>
     <div aria-live="polite">
@@ -33,14 +53,22 @@ const plates = [
     </div>
     <button type="button" data-next hidden aria-label={fr ? 'Vue suivante' : 'Next view'}>→</button>
   </figcaption>
+  )}
 </figure>
 <script>
   document.querySelectorAll<HTMLElement>('[data-specimen]').forEach((el) => {
-    const load = () => import('../lib/sculpture').then(({ mount }) => mount(el)).catch(() => {
-      // The cover and direct reader link work without a GPU or a JS module.
-      el.querySelector('canvas')!.hidden = true;
-      el.querySelector<HTMLElement>('.drawing-fallback')!.hidden = false;
-    });
+    const load = async () => {
+      try {
+        const { mount } = el.dataset.bookTour
+          ? await import(/* @vite-ignore */ el.dataset.bookTour)
+          : await import('../lib/sculpture');
+        await mount(el);
+      } catch {
+        // The cover and direct reader link work without a GPU or a JS module.
+        el.querySelector('canvas')!.hidden = true;
+        el.querySelector<HTMLElement>('.drawing-fallback')!.hidden = false;
+      }
+    };
     if (!('IntersectionObserver' in window)) { void load(); return; }
     const observer = new IntersectionObserver(([entry]) => {
       if (entry.isIntersecting) { observer.disconnect(); void load(); }
@@ -49,6 +77,9 @@ const plates = [
   });
 </script>
 <style>
+  @font-face { font-family:Fraunces; font-weight:100 900; font-display:swap; src:url('@fontsource-variable/fraunces/files/fraunces-latin-standard-normal.woff2') format('woff2') }
+  @font-face { font-family:Fraunces; font-style:italic; font-weight:100 900; font-display:swap; src:url('@fontsource-variable/fraunces/files/fraunces-latin-standard-italic.woff2') format('woff2') }
+  @font-face { font-family:Inter; font-weight:100 900; font-display:swap; src:url('@fontsource-variable/inter/files/inter-latin-wght-normal.woff2') format('woff2') }
   .specimen { position:relative; margin:0; width:100%; min-width:0; color:var(--ink); }
   .drawing { position:relative; aspect-ratio:1.28; isolation:isolate; }
   .drafting { position:absolute; inset:0; z-index:-1; pointer-events:none; background-image:radial-gradient(circle,#467b7940 .7px, transparent .95px); background-size:18px 18px; mask-image:radial-gradient(ellipse,#000 38%, transparent 72%); }
@@ -56,6 +87,13 @@ const plates = [
   .drawing:after { content:''; position:absolute; width:78%; height:53%; left:11%; top:24%; border:1px solid #aa783b5e; border-radius:50%; transform:rotate(-25deg); pointer-events:none; z-index:-1; }
   canvas { position:absolute; inset:0; width:100%; height:100%; cursor:grab; touch-action:pan-y pinch-zoom; }
   canvas:active { cursor:grabbing; }
+  .tour-link {position:absolute; inset:0}
+  .tour-link canvas {cursor:pointer; touch-action:auto}
+  .tour-caption {flex-direction:column; gap:.3rem; min-height:42px}
+  .tour-caption strong {font-weight:500; text-align:center}
+  .tour-caption [data-number] {white-space:nowrap; font-variant-numeric:tabular-nums}
+  .track {height:2px; width:min(240px,72%); background:var(--line); overflow:hidden; border-radius:2px}
+  .track div {height:100%; background:var(--teal); transform:scaleX(0); transform-origin:left}
   .drawing-fallback {position:absolute;inset:0;margin:auto;aspect-ratio:7/8;height:100%}
   .drawing-fallback img {display:block;width:100%;height:100%;object-fit:contain}
   figcaption { display:flex; align-items:center; justify-content:center; gap:clamp(.6rem, 1.6vw, 1.5rem); margin:.4rem auto 0; }

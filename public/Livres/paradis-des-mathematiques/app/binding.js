@@ -61,16 +61,24 @@ function sheet(reverse,moving=false) {
   return {face,pose}
 }
 
-export function bind(scene) {
-  const {book,cover,pose}=createCase(T)
+export function bind(scene, {preview=false}={}) {
+  const {book,cover,pose,lid,leftBlock}=createCase(T)
   scene.add(book)
   const left=sheet(true),right=sheet(false),front=sheet(false,true),verso=sheet(true,true)
   const four=[left,right,front,verso]
   four.forEach(({face})=>book.add(face))
+  // In the homepage tour the left stack folds with the front board, even
+  // when closing on the final chapter. The hinge is the book's local origin.
+  const stack=new T.Group()
+  if(preview){
+    book.add(stack)
+    stack.add(leftBlock,left.face)
+    leftBlock.position.y=left.face.position.y=-.045
+  }
   const textures=new Map()
   function print(face,index,side) {
     const key=index*2+Number(side>0)
-    if(!textures.has(key))textures.set(key,asTexture(printPage(index,side)))
+    if(!textures.has(key))textures.set(key,asTexture(printPage(index,side,preview?480:undefined)))
     const material=face.material
     if(!material.map)material.needsUpdate=true
     material.map=textures.get(key)
@@ -81,8 +89,7 @@ export function bind(scene) {
     print(cover,0,1)
   }
   reprint()
-  function layout(p,corner,time) {
-    const open=smooth(p)
+  function layout(p,corner,time,open=smooth(p)) {
     const first=Math.max(1,Math.floor(p))
     const turn=Math.max(0,p-first)
     const leaf=turn>0&&turn<1
@@ -90,7 +97,14 @@ export function bind(scene) {
     const rightHeight=.185-.108*travel, leftHeight=.077+.108*travel
     const valley=.184-.048*open
     pose(open,rightHeight,leftHeight,valley,time)
-    left.face.visible=open>.48
+    if(preview){
+      stack.visible=leftBlock.visible=left.face.visible=open>0
+      stack.rotation.z=(open-1)*PI
+      stack.position.y=lid.position.y
+      // Compress the folded paper between the two boards as the hinge settles.
+      const fit=Math.max(.04,(.193-rightHeight-.005)/(leftHeight-.041))
+      stack.scale.y=fit+(1-fit)*smooth(open*2)
+    }else left.face.visible=open>.48
     right.face.visible=p>.005
     front.face.visible=verso.face.visible=leaf
     if(p===0)return

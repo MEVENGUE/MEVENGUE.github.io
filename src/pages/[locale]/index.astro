@@ -60,7 +60,7 @@ const news = locale === 'fr'
         </a>
       </div>
     </div>
-    <BookSculpture locale={locale}/>
+    <BookSculpture locale={locale} autoplay/>
   </section>
   <nav class="wrap index-bar" aria-label={fr?'Sur cette page':'On this page'}>
     <a href="#projects"><span>{String(projects.length).padStart(2,'0')}</span>{copy.nav.work}</a>

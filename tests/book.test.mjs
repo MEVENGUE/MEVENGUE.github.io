@@ -112,3 +112,41 @@ test('each chapter can be manipulated and a die roll reports exactly one face', 
   assert.equal(landed.length,1)
   assert.ok(landed[0]>=1 && landed[0]<=6)
 })
+
+// Sample the same motion used on the homepage, including the last leaf and
+// the seam of the loop. The standalone reader retains its independent controls.
+test('the automatic tour opens once, turns ten pages in order and closes without rewinding', async () => {
+  const {sample,duration}=await import(app+'tour.js')
+  const volume=bind(new T.Scene(),{preview:true})
+  const seen=new Set(), phases=new Set(), actions=new Set()
+  let previous=0
+  for(let i=0;i<duration*20;i++){
+    const pose=sample(i/20)
+    const {open,page,chapter,phase,lift}=pose
+    assert.ok(open>=0&&open<=1)
+    assert.ok(page>=previous && page<=11)
+    assert.ok(chapter>=0&&chapter<=10)
+    phases.add(phase)
+    volume.layout(page,1,i/20,open)
+    volume.book.updateMatrixWorld(true)
+    if(phase==='chapter'){
+      assert.equal(page,chapter+1)
+      assert.ok(lift>=0&&lift<=1)
+      if(lift===1)seen.add(chapter)
+      if(pose.age>.94)actions.add(chapter)
+    }
+    if(phase==='opening'||phase==='closing'){
+      assert.equal(page,phase==='opening'?1:11)
+      const left=volume.left.matrixWorld.elements
+      assert.ok(left.every(Number.isFinite))
+      if(open>.12&&open<.88)assert.ok(Math.abs(left[1])>.1)
+    }
+    previous=page
+  }
+  assert.deepEqual([...phases],['cover','opening','contents','turn','chapter','closing'])
+  assert.deepEqual([...seen],[1,2,3,4,5,6,7,8,9,10])
+  assert.deepEqual([...actions],[...seen])
+  assert.deepEqual(sample(duration),sample(0))
+  assert.ok(sample(duration-.001).open<.00001)
+  assert.equal(sample(duration-.001).chapter,0)
+})

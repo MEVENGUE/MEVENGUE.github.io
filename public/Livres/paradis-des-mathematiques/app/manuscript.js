@@ -79,9 +79,9 @@ function emblem(ctx, chapter, y, scale) {
   ctx.restore()
 }
 
-export function printPage(index,side) {
+export function printPage(index,side,width=innerWidth<680?600:888) {
   if(!index || (index===14 && side>0))return binding(index!==0)
-  const ctx=surface(innerWidth<680?600:888)
+  const ctx=surface(width)
   const chapters=pages(), page=chapters[index]
   parchment(ctx,side)
   type(ctx,(page.kicker||page.name).toUpperCase(),480,116,29,ochre,702,600,'sans','center',4)
