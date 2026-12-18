@@ -50,6 +50,25 @@ test('all translations expose ten interactive chapters, plus the front and back 
   }
 })
 
+test('the portfolio and reader share one closed binding without changing the reader locale', async () => {
+  const {createCase,typesetter,paintCover} = await import(app+'case.js')
+  const lang = T.language()
+  const preview = createCase(T)
+  const reader = bind(new T.Scene())
+  reader.layout(0,1,0)
+  for(const copy of [reader,preview]){
+    copy.book.updateMatrixWorld(true)
+    assert.deepEqual(copy.cover.matrixWorld.toArray(),reader.cover.matrixWorld.toArray())
+  }
+  assert.ok(preview.gem.parent && preview.gem.children.length)
+  for(const locale of ['fr','en']){
+    const {surface,type} = typesetter(()=>locale,()=> 'Georgia')
+    const result = paintCover(surface(1152),type,'Title','Subtitle','Author')
+    assert.deepEqual([result.width,result.height],[1152,1536])
+  }
+  assert.equal(T.language(),lang)
+})
+
 test('a page turns without stretching, flipping normals at rest or leaving stale faces', () => {
   const volume=bind(new T.Scene())
   for(const p of [0,.5,1,1.15,1.5,1.95,2,6,9,13.4,14,1,0]){

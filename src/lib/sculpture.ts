@@ -1,3 +1,6 @@
+import '@fontsource-variable/fraunces/standard.css';
+import '@fontsource-variable/fraunces/standard-italic.css';
+import '@fontsource-variable/inter/wght.css';
 import * as T from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 
@@ -176,31 +179,12 @@ function solids(parent:T.Group) {
   return models;
 }
 
-export function mount(el:HTMLElement) {
-  const canvas=el.querySelector('canvas')!;
-  const fallback=el.querySelector<HTMLElement>('.drawing-fallback')!;
-  const labels=[...el.querySelectorAll<HTMLAnchorElement>('[data-plate]')];
-  const reset=el.querySelector<HTMLButtonElement>('.restore')!;
-  const motion=matchMedia('(prefers-reduced-motion: reduce)');
-  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
-  const scene=new T.Scene();
-  const camera=new T.OrthographicCamera(-4,4,3,-3,.1,55);
-  camera.position.set(1,8.7,12);
-  camera.lookAt(0,.64,0);
-  const book=new T.Group();
-  scene.add(book);
-  const change=buildVolume(book,document.documentElement.lang==='fr');
+function openSpread(book:T.Group,fr:boolean) {
+  const change=buildVolume(book,fr);
   const exhibit=new T.Group();
   exhibit.position.set(1.48,2.06,0);
   book.add(exhibit);
   const models=solids(exhibit);
-  scene.add(new T.HemisphereLight(0xfffaf1,0xc0ad99,1.58));
-  const sun=new T.DirectionalLight(0xfff0ce,2.4);
-  sun.position.set(-5,9,4);
-  const rim=new T.DirectionalLight(0xbcf4ff,2);
-  rim.position.set(4,4,-4);
-  scene.add(sun,rim);
-
   // Soft contact shadows on the desk and the right leaf, independent of GPU shadow maps.
   for(const ground of [true,false]){
     const map=texture(256,256,ctx=>{
@@ -212,16 +196,82 @@ export function mount(el:HTMLElement) {
     const sh=mesh(book,new T.PlaneGeometry(ground?9:2.55,ground?6.28:2.5),new T.MeshBasicMaterial({map,transparent:true,depthWrite:false}),ground ? .05 : 1.55, ground ? -.13 : .81, ground ? .11 : 0);
     sh.rotation.x=-Math.PI/2;
   }
-  let index=0, angle=.48, target=.48, pitch=0, targetPitch=0, time=0;
+  return {change,models,exhibit};
+}
+
+export async function mount(el:HTMLElement) {
+  const canvas=el.querySelector('canvas')!;
+  const fallback=el.querySelector<HTMLElement>('.drawing-fallback')!;
+  const labels=[...el.querySelectorAll<HTMLAnchorElement>('[data-plate]')];
+  const reset=el.querySelector<HTMLButtonElement>('.restore')!;
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+  // Share the physical cover with the reader, without running its page or language controls.
+  const fr=document.documentElement.lang==='fr';
+  const face=(family:string)=>family==='sans'?'"Inter Variable", sans-serif':'"Fraunces Variable", Georgia, serif';
+  const [binding]=await Promise.all([
+    import(/* @vite-ignore */ el.dataset.case!),
+    ...['500 98px '+face('serif'),'italic 500 102px '+face('serif'),'600 43px '+face('sans')]
+      .map(font=>document.fonts.load(font).catch(()=>null))
+  ]);
+  const {surface,type}=binding.typesetter(()=>fr?'fr':'en',face);
+  const title=fallback.querySelector('img')!.alt;
+  const breakAt=title.lastIndexOf(' ');
+  const print=binding.paintCover(surface(1152),type,title.slice(0,breakAt),title.slice(breakAt+1),'FRANCK MEVENGUE');
+  const coverMap=new T.CanvasTexture(print);
+  coverMap.colorSpace=T.SRGBColorSpace;
+  coverMap.anisotropy=4;
+  const jacket=binding.createCase({
+    RoundedBoxGeometry, Group:T.Group, Mesh:T.Mesh, CanvasTexture:T.CanvasTexture, SRGBColorSpace:T.SRGBColorSpace,
+    MeshBasicMaterial:T.MeshBasicMaterial, MeshStandardMaterial:T.MeshStandardMaterial, DoubleSide:T.DoubleSide,
+    BufferGeometry:T.BufferGeometry, Float32BufferAttribute:T.Float32BufferAttribute, PlaneGeometry:T.PlaneGeometry,
+    TorusGeometry:T.TorusGeometry, OctahedronGeometry:T.OctahedronGeometry, IcosahedronGeometry:T.IcosahedronGeometry,
+    EdgesGeometry:T.EdgesGeometry, LineSegments:T.LineSegments, LineBasicMaterial:T.LineBasicMaterial,
+    BoxGeometry:T.BoxGeometry, SphereGeometry:T.SphereGeometry
+  });
+  jacket.cover.material.map=coverMap;
+  const closed=new T.Group();
+  closed.add(jacket.book);
+  const front=new T.OrthographicCamera(-1,1,1,-1,.1,30);
+  front.position.set(0,9,4.35);
+  front.lookAt(0,.12,-.045);
+  const renderer=new T.WebGLRenderer({canvas,alpha:true,antialias:true});
+  const scene=new T.Scene();
+  const camera=new T.OrthographicCamera(-4,4,3,-3,.1,55);
+  camera.position.set(1,8.7,12);
+  camera.lookAt(0,.64,0);
+  const book=new T.Group();
+  scene.add(book,closed);
+  scene.add(new T.HemisphereLight(0xfffaf1,0xc0ad99,1.58));
+  const sun=new T.DirectionalLight(0xfff0ce,2.4);
+  sun.position.set(-5,9,4);
+  const rim=new T.DirectionalLight(0xbcf4ff,2);
+  rim.position.set(4,4,-4);
+  scene.add(sun,rim);
+
+  // Print the interior leaves and construct the exhibits only when requested.
+  let spread:ReturnType<typeof openSpread> | undefined;
+  let index=0, angle=0, target=0, pitch=0, targetPitch=0, time=0;
   let previous=0,frame=0,visible=false,lost=false,paused=false;
   const reader = el.closest('[data-library]')?.querySelector('dialog');
-  let drag:{x:number;y:number;yaw:number;pitch:number;id:number}|null=null;
+  let drag:{x:number;y:number;yaw:number;pitch:number;id:number;moved:boolean}|null=null;
   function show(n:number){
-    index=(n+models.length)%models.length;
-    change(index);
-    models.forEach((obj,i)=>{obj.visible=i===index;labels[i].hidden=i!==index;});
+    const wasClosed=index===0;
+    index=(n+labels.length)%labels.length;
+    closed.visible=index===0;
+    book.visible=!closed.visible;
+    if(wasClosed!==closed.visible) {
+      angle=target=closed.visible?0:.48;
+      pitch=targetPitch=0;
+    }
+    if(book.visible){
+      spread ??= openSpread(book,fr);
+      spread.change(index-1);
+      spread.models.forEach((obj,i)=>{obj.visible=i===index-1});
+    }
+    labels.forEach((link,i)=>{link.hidden=i!==index});
     invalidate();
   }
+  let frontTop=1.225;
   function resize(){
     const {clientWidth:w,clientHeight:h}=canvas;
     if(!w||!h)return;
@@ -229,6 +279,7 @@ export function mount(el:HTMLElement) {
     camera.right=span/2;camera.left=-span/2;
     camera.top=span*h/(2*w);camera.bottom=-camera.top;
     camera.updateProjectionMatrix();
+    frontTop=Math.max(1.225,1.18*h/w);
     renderer.setPixelRatio(Math.min(2,window.devicePixelRatio));
     renderer.setSize(w,h,false);
     invalidate();
@@ -245,10 +296,24 @@ export function mount(el:HTMLElement) {
     if(!motion.matches&&!paused&&!drag) time+=dt;
     const k=motion.matches?1:1-Math.exp(-dt*12);
     angle+=(target-angle)*k;pitch+=(targetPitch-pitch)*k;
-    book.rotation.set(pitch,angle,0,'YXZ');
-    exhibit.position.y=2.06+.066*Math.sin(time*1.1);
-    models[index].rotation.set(index===2 ? .05 : .33,.28+time*(index===2 ? .13 : .26),index===2?0:.19);
-    renderer.render(scene,camera);
+    if(closed.visible){
+      // Leave space for the corners and ribbon as the diagonal sweeps across the frame.
+      front.top=frontTop+.245*Math.abs(Math.sin(angle))+.31*Math.abs(pitch);
+      front.bottom=-front.top;
+      front.right=front.top*camera.right/camera.top;
+      front.left=-front.right;
+      front.updateProjectionMatrix();
+      closed.rotation.set(pitch,angle,0,'YXZ');
+      jacket.gem.rotation.y=.145*time;
+      renderer.render(scene,front);
+    }else if(spread){
+      const {models,exhibit}=spread;
+      book.rotation.set(pitch,angle,0,'YXZ');
+      exhibit.position.y=2.06+.066*Math.sin(time*1.1);
+      const n=index-1;
+      models[n].rotation.set(n===2 ? .05 : .33,.28+time*(n===2 ? .13 : .26),n===2?0:.19);
+      renderer.render(scene,camera);
+    }
     if(!motion.matches&&((!drag&&!paused)||Math.abs(angle-target)+Math.abs(pitch-target)>.0005)) invalidate();
   }
   const pause = el.querySelector<HTMLButtonElement>('[data-pause]')!;
@@ -269,22 +334,39 @@ export function mount(el:HTMLElement) {
   canvas.addEventListener('webglcontextrestored',()=>{lost=false;reveal(true);resize();show(index)});
   canvas.addEventListener('pointerdown', e=>{
     if(!e.isPrimary||e.button!==0)return;
-    drag={x:e.clientX,y:e.clientY,yaw:angle,pitch,id:e.pointerId};
+    drag={x:e.clientX,y:e.clientY,yaw:angle,pitch,id:e.pointerId,moved:false};
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove', e=>{
     if(!drag||e.pointerId!==drag.id)return;
+    if(!drag.moved && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;
+    drag.moved=true;
     target=drag.yaw+(e.clientX-drag.x)*.012;
     targetPitch=T.MathUtils.clamp(drag.pitch+(e.clientY-drag.y)*.006,-.28,.52);
     invalidate();
   });
+  canvas.addEventListener('pointerup',e=>{
+    if(!drag||drag.id!==e.pointerId||drag.moved||e.ctrlKey||e.metaKey||e.altKey||e.shiftKey)return;
+    // Keep the blank space around the rendering inert.
+    const rect=canvas.getBoundingClientRect();
+    const ray=new T.Raycaster();
+    ray.setFromCamera(new T.Vector2(2*(e.clientX-rect.left)/rect.width-1,1-2*(e.clientY-rect.top)/rect.height),closed.visible?front:camera);
+    if(ray.intersectObject(closed.visible?closed:book,true).some(hit=>{
+      const mat=(hit.object as T.Mesh).material;
+      return !Array.isArray(mat)&&mat&&!mat.transparent;
+    }))labels[index].click();
+  });
   canvas.addEventListener('lostpointercapture',()=>{drag=null;invalidate()});
   canvas.addEventListener('keydown',e=>{
+    if(e.key==='Enter'){e.preventDefault();labels[index].click();return}
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
       e.preventDefault();target+=e.key==='ArrowLeft'?-.3:.3;invalidate();
     }else if(e.key==='Home'){e.preventDefault();reset.click();}
   });
-  reset.addEventListener('click',()=>{targetPitch=0;target=.48+Math.round((angle-.48)/tau)*tau;invalidate()});
+  reset.addEventListener('click',()=>{
+    const initial=closed.visible?0:.48;
+    targetPitch=0;target=initial+Math.round((angle-initial)/tau)*tau;invalidate();
+  });
   el.querySelector('[data-prev]')!.addEventListener('click',()=>show(index-1));
   el.querySelector('[data-next]')!.addEventListener('click',()=>show(index+1));
   reader?.addEventListener('close',invalidate);

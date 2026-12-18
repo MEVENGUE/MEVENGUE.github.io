@@ -34,7 +34,7 @@ const editions = bookLanguages.map((lang) => ({
 }));
 const defaultEdition = editions.find((edition) => edition.id === defaultLang) ?? editions[0];
 ---
-<BaseLayout locale={locale} title={title} description={subtitle}>
+<BaseLayout locale={locale} title={title} description={subtitle} image={interactive ? book.cover[locale] : undefined}>
   {interactive ? <MathReader locale={locale}/> : (<>
   <header class="page-hero academic-page-hero">
     <div class="wrap book-hero">

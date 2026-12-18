@@ -46,9 +46,9 @@ export const books: Book[] = [
       zh: '一本会翻页的立体书：每一页展开一个观念、一段动画与一座数学构造。',
     },
     cover: {
-      fr: '/Livres/paradis-des-mathematiques/cover.png',
-      en: '/Livres/paradis-des-mathematiques/cover.png',
-      zh: '/Livres/paradis-des-mathematiques/cover.png',
+      fr: '/Livres/paradis-des-mathematiques/cover-fr.webp',
+      en: '/Livres/paradis-des-mathematiques/cover-en.webp',
+      zh: '/Livres/paradis-des-mathematiques/cover-zh.webp',
     },
     pdf: {
       fr: '/Livres/paradis-des-mathematiques/app/',

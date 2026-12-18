@@ -33,7 +33,7 @@ const books = site.books;
     {books.map((book) => (
       <article class="book-card book-card-visual" data-kind={book.kind}>
         <a class="book-card-cover" href={withBase(`/${locale}/books/${book.slug}/`)} aria-label={book.title[locale]}>
-          <img src={withBase(book.cover[locale])} width="960" height="1440" alt={book.title[locale]} loading="lazy" />
+          <img src={withBase(book.cover[locale])} width={book.kind==='interactive'?1050:960} height={book.kind==='interactive'?1200:1440} alt={book.title[locale]} loading="lazy" />
         </a>
         <div>
           <p class="meta">{book.status[locale]}</p>

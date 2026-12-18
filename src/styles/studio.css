@@ -109,6 +109,16 @@ h1,h2,h3 {font-weight:500;overflow-wrap:anywhere}
 .book-card-cover img {height:clamp(216px,22vw,285px);max-width:82%;aspect-ratio:auto}
 .book-cover img {height:auto;width:80%;aspect-ratio:auto}
 .book-card-cover:hover img {transform:rotateY(-3deg) rotateZ(0deg)}
+/* The math book is already a perspective render, including its spine and shadow. */
+.book-card[data-kind="interactive"] .book-card-cover {
+  background:radial-gradient(ellipse at 38% 30%,#f4f3e8,#d9e3dd);
+}
+.book-card[data-kind="interactive"] .book-card-cover img {
+  transform:scale(1.13);box-shadow:none;border-radius:0;background:transparent;
+}
+.book-card[data-kind="interactive"] .book-card-cover:is(:hover,:focus-visible) img {
+  transform:scale(1.17) rotate(3deg);
+}
 .books-catalog .book-card :is(h2,h3) {font:500 clamp(1.5rem,2.2vw,2rem)/1.08 var(--serif);letter-spacing:-.04em;margin:.65rem 0}
 .book-card p {color:var(--muted);font-size:.96rem}
 .book-card .meta {font-size:.68rem}
