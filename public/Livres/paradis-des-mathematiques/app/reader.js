@@ -1,4 +1,4 @@
-// Keep the distributed pop-up engine intact. Its public interface is window.__book.
+// Bridge between the 3D edition, reading mode and the embedded portfolio dialog.
 const byId = id => document.getElementById(id);
 const query = new URLSearchParams(location.search);
 const embedded = parent !== window;
@@ -36,7 +36,7 @@ function recover() {
 const startup = setTimeout(recover, 18000);
 byId('c').addEventListener('webglcontextlost', recover);
 addEventListener('error', event => {
-  if (!event.filename?.startsWith(new URL('assets/', location.href).href)) return;
+  if (!event.filename?.startsWith(new URL('./', location.href).href)) return;
   recover();
 });
 addEventListener('unhandledrejection', event => {
@@ -45,7 +45,7 @@ addEventListener('unhandledrejection', event => {
 
 async function start() {
   if(!window.WebGL2RenderingContext) return recover();
-  const { t: translate } = await import('./assets/index-C9RxrNRS.js');
+  const { t: translate } = await import('./edition.js');
   const book = window.__book;
   if (!book || failed) return recover();
   if (['fr','en','ar','zh'].includes(query.get('lang'))) await book.setLang(query.get('lang'));
@@ -124,7 +124,7 @@ async function start() {
   // A single trackpad gesture can emit many wheel events.
   let lastWheel = -Infinity, wheelDelta = 0, lastTurn = -Infinity;
   addEventListener('wheel', event => {
-    if (panel.open || event.ctrlKey || event.target !== byId('c')) {
+    if (panel.open || document.body.matches('.sheet-open,.info-open,.atelier') || event.ctrlKey || event.target !== byId('c')) {
       event.stopImmediatePropagation();
       return;
     }
@@ -146,11 +146,6 @@ async function start() {
       parent.postMessage('fm-close',location.origin);
     }
     if (e.key === ' ' && e.target.closest('button')) e.stopImmediatePropagation();
-    if (e.key === 'Tab' || e.target.closest('input,textarea,select,button,a,[contenteditable]')) return;
-    if (e.key==='End') {
-      e.preventDefault();
-      book.p=11;
-    }
   },true);
 }
 start().catch(recover);

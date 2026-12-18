@@ -22,8 +22,10 @@ const docs = (await localizedCollection('docs', locale)).slice(0, 4);
 const byNumber = (a: typeof projects[number], b: typeof projects[number]) => Number(b.data.number || 0) - Number(a.data.number || 0);
 const selectedProjects = projects.filter((entry) => entry.data.featured).sort(byNumber).slice(0, 5);
 const books = site.books;
+const aiLoungeProfile = 'https://ai.lounge.ai/@mevengue';
 const news = locale === 'fr'
   ? [
+      ['Décembre 2026', 'Développeur membre d’AI Lounge.', aiLoungeProfile],
       ['Oct 2026', 'Livre 3D « Le Paradis des mathématiques » (FR · EN · AR · ZH).', withBase('/fr/books/paradis-des-mathematiques/')],
       ['2026', 'Essai « La souveraineté du cloud européen » (FR · EN · ZH).', withBase('/fr/books/souverainete-cloud-europeenne/')],
       ['2026', 'Essai « Si Einstein avait eu ChatGPT » (version de travail).', withBase('/fr/books/si-einstein-avait-eu-chatgpt/')],
@@ -31,6 +33,7 @@ const news = locale === 'fr'
       ['2025', 'Projets documentés : Supfile, NovaSys, MedSearchLab, Kubernetes Fleetman.', withBase('/fr/work/')],
     ]
   : [
+      ['December 2026', 'Joined AI Lounge as a developer member.', aiLoungeProfile],
       ['Oct 2026', '3D book “The Paradise of Mathematics” (FR · EN · AR · ZH).', withBase('/en/books/paradis-des-mathematiques/')],
       ['2026', 'Essay “European Cloud Sovereignty” (FR · EN · ZH).', withBase('/en/books/souverainete-cloud-europeenne/')],
       ['2026', 'Essay “If Einstein Had Had ChatGPT” (working draft).', withBase('/en/books/si-einstein-avait-eu-chatgpt/')],
