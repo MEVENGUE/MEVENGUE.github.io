@@ -19,7 +19,7 @@ const { entries, locale, compact = false } = Astro.props as {
       <article class="academic-project">
         <a class="academic-visual" href={withBase(`/${locale}/work/${entrySlug(entry)}/`)} aria-label={entry.data.title}>
           <img src={image} alt="" loading="lazy" />
-          <span>{String(index + 1).padStart(2, '0')}</span>
+          <span>{String(entry.data.number || index + 1).padStart(2, '0')}</span>
         </a>
         <div class="academic-copy">
           <p class="meta">{entry.data.school} · {entry.data.year} · {entry.data.category}</p>

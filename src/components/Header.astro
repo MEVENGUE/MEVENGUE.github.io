@@ -6,7 +6,8 @@ import { withBase, withoutBase } from '@/lib/url';
 const { locale } = Astro.props as { locale: Locale };
 const copy = t(locale);
 const links = [
-  [withBase(`/${locale}/`), copy.nav.about],
+  [withBase(`/${locale}/`), locale === "fr" ? "Accueil" : "Home"],
+  [withBase(`/${locale}/about/`), copy.nav.about],
   [withBase(`/${locale}/work/`), copy.nav.work],
   [withBase(`/${locale}/books/`), copy.nav.books],
   [withBase(`/${locale}/cv/`), copy.nav.cv],
@@ -44,7 +45,7 @@ const menuLabel = locale === 'fr' ? 'Menu' : 'Menu';
           : currentPath.startsWith(path);
         return <a href={href} aria-current={current ? 'page' : undefined}>{label}</a>;
       })}
-      <a class="locale-switch" data-locale={alternate} href={switchLocalePath(Astro.url.pathname, alternate)} hreflang={alternate}>
+      <a class="locale-switch" data-locale={alternate} href={switchLocalePath(Astro.url.pathname, alternate)} aria-label={alternate === "en" ? "English" : "Français"} hreflang={alternate}>
         {alternate.toUpperCase()}
       </a>
     </nav>

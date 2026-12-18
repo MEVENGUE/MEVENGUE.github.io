@@ -7,49 +7,180 @@ import { withBase } from '@/lib/url';
 export function getStaticPaths() { return locales.map((locale) => ({ params: { locale } })); }
 const locale = Astro.params.locale as Locale;
 const copy = t(locale);
-const entries = await localizedCollection('projects', locale);
-const byNumber = (a: typeof entries[number], b: typeof entries[number]) => Number(a.data.number || 0) - Number(b.data.number || 0);
-const featured = entries.filter((entry) => entry.data.featured).sort(byNumber);
-const ecam = entries.filter((entry) => entry.data.school?.includes('ECAM')).sort(byNumber);
-const supinfo = entries.filter((entry) => entry.data.school?.includes('SUPINFO')).sort(byNumber);
+const fr = locale === 'fr';
+const entries = (await localizedCollection('projects', locale))
+  .sort((a, b) => Number(a.data.number || 0) - Number(b.data.number || 0));
 const documentCount = entries.reduce((total, entry) => total + entry.data.documents.length, 0);
+const schools = [
+  { id: 'supinfo', name: 'SUPINFO Paris', logo: '/assets/school-supinfo-paris.png' },
+  { id: 'ecam', name: 'ECAM EPMI', logo: '/assets/school-ecam-epmi.png' },
+].map((school) => ({
+  ...school,
+  projects: entries.filter(({ data }) => data.school === school.name),
+}));
+const filters = [
+  { id: 'all', label: fr ? 'Tous' : 'All', count: entries.length },
+  { id: 'featured', label: copy.featured, count: entries.filter(({ data }) => data.featured).length },
+  ...schools.map(({ id, name, projects }) => ({ id, label: name, count: projects.length })),
+];
+const description = fr
+  ? `Explorez ${entries.length} projets et ${documentCount} documents, des premiers montages électroniques aux infrastructures cloud.`
+  : `Explore ${entries.length} projects and ${documentCount} documents, from early circuit designs to cloud infrastructure.`;
 ---
-<BaseLayout locale={locale} title={copy.nav.work} description={copy.heroText}>
-  <header class="page-hero academic-page-hero"><div class="wrap">
-    <h1>{locale === 'fr' ? 'Projets' : 'Projects'}</h1>
-    <p class="lead">{locale === 'fr' ? 'Travaux académiques et personnels : contexte, choix techniques et livrables.' : 'Academic and personal work: context, technical decisions and deliverables.'}</p>
-    <div class="catalog-summary">
-      <div><strong>{entries.length}</strong><span>{locale === 'fr' ? 'projets' : 'projects'}</span></div>
-      <div><strong>{documentCount}</strong><span>{locale === 'fr' ? 'documents' : 'documents'}</span></div>
-      <div><strong>02</strong><span>{locale === 'fr' ? 'écoles' : 'schools'}</span></div>
-      <div><strong>08</strong><span>{locale === 'fr' ? 'domaines' : 'disciplines'}</span></div>
-    </div>
-  </div></header>
+<BaseLayout locale={locale} title={copy.nav.work} description={description}>
+  <div class="wrap catalogue">
+    <header class="catalogue-intro">
+      <h1>{copy.nav.work}</h1>
+      <p class="lead">{description}</p>
+    </header>
 
-  <section class="section wrap">
-    <div class="section-head"><div><p class="eyebrow">03A · {locale === 'fr' ? 'Sélection' : 'Selection'}</p><h2>{locale === 'fr' ? 'Études de cas' : 'Case studies'}</h2></div><p class="lead">{locale === 'fr' ? 'Une sélection de projets disposant d’une documentation détaillée.' : 'A selection of projects with detailed documentation.'}</p></div>
-    <AcademicProjectList entries={featured} locale={locale} compact />
-  </section>
+    <form id="project-filters" role="search" aria-label={copy.nav.work}>
+      <label class="query" hidden>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="7" />
+          <path d="m16 16 5 5" stroke-linecap="round" />
+        </svg>
+        <span class="sr-only">{fr ? 'Rechercher un projet' : 'Search projects'}</span>
+        <input type="search" name="q" aria-controls="project-results"
+          placeholder={fr ? 'Titre, domaine ou technologie…' : 'Title, field or technology…'} />
+      </label>
+      <noscript>
+        <p>{fr ? 'Pour chercher un mot, utilisez « Rechercher dans la page » dans votre navigateur.' : 'To search for a word, use “Find in page” in your browser.'}</p>
+      </noscript>
+      <fieldset>
+        <legend class="sr-only">{fr ? 'Filtrer les projets' : 'Filter projects'}</legend>
+        {filters.map(({ id, label, count }) => (
+          <label>
+            <input class="sr-only" type="radio" name="scope" value={id} checked={id === 'all'} aria-controls="project-results" />
+            <span>{label} <small data-count={id}>{count}</small></span>
+          </label>
+        ))}
+      </fieldset>
+      <div class="feedback" hidden>
+        <output aria-live="polite" aria-atomic="true"></output>
+        <button type="reset">{fr ? 'Réinitialiser' : 'Reset filters'}</button>
+      </div>
+    </form>
 
-  <section class="section school-catalog school-catalog-supinfo">
-    <div class="wrap">
-      <header class="school-heading">
-        <div class="school-emblem"><img src={withBase('/assets/school-supinfo-paris.png')} alt="SUPINFO Paris" /></div>
-        <div><p class="eyebrow">01B · Master Systems & Networks</p><h2>SUPINFO Paris</h2><p class="lead">{locale === 'fr' ? 'Cloud, systèmes, réseaux, sécurité, virtualisation et automatisation.' : 'Cloud, systems, networking, security, virtualization and automation.'}</p></div>
-        <strong>{String(supinfo.length).padStart(2, '0')}</strong>
-      </header>
-      <AcademicProjectList entries={supinfo} locale={locale} />
+    <div id="project-results">
+      <p class="empty" hidden>{fr ? 'Aucun projet ne correspond. Essayez un autre mot ou sélectionnez « Tous ».' : 'No matching projects. Try a different keyword or select “All”.'}</p>
+      {schools.map(({ id, name, logo, projects }) => (
+        <section data-school={id} aria-labelledby={id}>
+          <header class="school">
+            <img src={withBase(logo)} width="64" height="44" alt="" />
+            <h2 id={id} tabindex="-1">{name}</h2>
+          </header>
+          {projects.map((entry) => (
+            <div class="project" data-featured={entry.data.featured ? '' : undefined}
+              data-keywords={[...entry.data.tags, ...entry.data.stack].join(' ')}>
+              <AcademicProjectList entries={[entry]} locale={locale} />
+              <noscript><p>{[...new Set([...entry.data.tags, ...entry.data.stack])].join(' · ')}</p></noscript>
+            </div>
+          ))}
+        </section>
+      ))}
     </div>
-  </section>
-
-  <section class="section school-catalog">
-    <div class="wrap">
-      <header class="school-heading">
-        <div class="school-emblem"><img src={withBase('/assets/school-ecam-epmi.png')} alt="ECAM EPMI" /></div>
-        <div><p class="eyebrow">01C · {locale === 'fr' ? 'Cycle ingénieur' : 'Engineering cycle'}</p><h2>ECAM EPMI</h2><p class="lead">{locale === 'fr' ? 'Une base multidisciplinaire : logiciel, électronique, embarqué, cloud, cybersécurité et pilotage.' : 'A multidisciplinary foundation: software, electronics, embedded systems, cloud, cybersecurity and project leadership.'}</p></div>
-        <strong>{String(ecam.length).padStart(2, '0')}</strong>
-      </header>
-      <AcademicProjectList entries={ecam} locale={locale} />
-    </div>
-  </section>
+  </div>
 </BaseLayout>
+
+<script>
+  const form = document.querySelector<HTMLFormElement>('#project-filters')!;
+  const input = form.querySelector<HTMLInputElement>('input[type=search]')!;
+  const output = form.querySelector('output')!;
+  const counts = form.querySelectorAll<HTMLElement>('[data-count]');
+  const empty = document.querySelector<HTMLElement>('#project-results .empty')!;
+  const fr = document.documentElement.lang === 'fr';
+  const normalize = (text: string) => text.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '');
+  const groups = Array.from(document.querySelectorAll<HTMLElement>('[data-school]'), (section) => ({
+    section,
+    projects: Array.from(section.querySelectorAll<HTMLElement>('.project'), (row) => ({
+      row,
+      text: normalize([
+        ...Array.from(row.querySelectorAll('.academic-copy > p, .academic-copy h3'), (el) => el.textContent),
+        row.dataset.keywords,
+      ].join(' ')),
+    })),
+  }));
+
+  function filterProjects() {
+    const scope = form.querySelector<HTMLInputElement>('input[name=scope]:checked')!.value;
+    const terms = normalize(input.value).trim().split(/\s+/);
+    const totals: Record<string, number> = { all: 0, featured: 0 };
+    for (const { section, projects } of groups) {
+      const school = section.dataset.school!;
+      totals[school] = 0;
+      let visible = false;
+      for (const { row, text } of projects) {
+        const featured = row.hasAttribute('data-featured');
+        const matches = terms.every((term) => text.includes(term));
+        if (matches) {
+          totals.all++;
+          totals[school]++;
+          if (featured) totals.featured++;
+        }
+        row.hidden = !matches || !(scope === 'all' || scope === school || (scope === 'featured' && featured));
+        if (!row.hidden) visible = true;
+      }
+      section.hidden = !visible;
+    }
+    counts.forEach((el) => { el.textContent = String(totals[el.dataset.count!]); });
+    const total = totals[scope];
+    empty.hidden = total !== 0;
+    const noun = fr ? (total > 1 ? 'projets' : 'projet') : (total === 1 ? 'project' : 'projects');
+    output.value = `${total} ${noun}`;
+  }
+
+  form.addEventListener('input', filterProjects);
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    document.querySelector<HTMLElement>('#project-results section:not([hidden]) h2')?.focus();
+  });
+  form.addEventListener('reset', () => {
+    requestAnimationFrame(() => {
+      filterProjects();
+      input.focus();
+    });
+  });
+  window.addEventListener('pageshow', filterProjects);
+  filterProjects();
+  form.querySelectorAll<HTMLElement>('[hidden]').forEach((el) => { el.hidden = false; });
+</script>
+
+<style>
+  .catalogue {
+    --rust: #a23f20;
+    --petrol: #123b40;
+    padding-block: clamp(2.4rem, 5vw, 4.5rem);
+  }
+  .catalogue [hidden] { display: none; }
+  .catalogue-intro h1 { margin: 0; color: var(--petrol); }
+  .catalogue-intro p { max-width: 62ch; margin: 1rem 0 1.8rem; }
+  .query { display: flex; align-items: center; padding-inline: 1rem; gap: .75rem; background: var(--paper); color: var(--petrol); border: 1px solid #879a97; border-radius: .45rem; }
+  .query input { min-width: 0; width: 100%; padding: .8rem 0; font: 400 1rem/1.5 var(--sans); background: transparent; color: inherit; border: 0; outline: none; }
+  .query input::placeholder { color: #536868; opacity: 1; }
+  fieldset { display: flex; gap: .5rem; flex-wrap: wrap; margin: 1rem 0 0; min-width: 0; padding: 0; border: 0; }
+  fieldset span, .feedback { display: flex; align-items: center; gap: .55rem; min-height: 44px; color: var(--petrol); font: 500 .9rem/1.4 var(--sans); }
+  fieldset span { justify-content: center; border: 1px solid var(--line); padding: .45rem .95rem; border-radius: 2rem; cursor: pointer; }
+  fieldset span:hover { border-color: var(--petrol); }
+  fieldset :checked + span { background: var(--petrol); color: var(--ivory); border-color: var(--petrol); }
+  fieldset small { font-size: .82em; font-variant-numeric: tabular-nums; }
+  .query:focus-within, fieldset input:focus-visible + span, button:focus-visible { outline: 2px solid var(--rust); outline-offset: 3px; }
+  .feedback { justify-content: space-between; margin-top: .5rem; }
+  .feedback button { padding: .5rem 0; min-height: 44px; background: none; border: none; cursor: pointer; font: inherit; color: var(--rust); text-decoration: underline; text-underline-offset: .22em; }
+  .empty { margin-block: 1.5rem; padding: 1.2rem; border-left: 3px solid var(--rust); background: var(--paper); }
+  .school { display: flex; gap: 1rem; align-items: center; padding: 1.7rem 0 1.2rem; border-bottom: 1px solid var(--line); }
+  .school img { width: 4rem; height: 2.75rem; object-fit: contain; }
+  .school h2 { font: 500 clamp(1.6rem, 4vw, 2.3rem)/1.2 var(--serif); color: var(--petrol); scroll-margin-top: 6rem; }
+  .project :global(.academic-list) { border-top: 0; }
+  .project :global(.academic-visual > span) { display: none; }
+
+  /* The same native radio controls also filter the static catalogue without JavaScript. */
+  .catalogue:has([value="supinfo"]:checked) [data-school="ecam"],
+  .catalogue:has([value="ecam"]:checked) [data-school="supinfo"],
+  .catalogue:has([value="featured"]:checked) .project:not([data-featured]) { display: none; }
+  @media (max-width: 640px) {
+    fieldset { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    fieldset span { padding-inline: .2rem; gap: .35rem; font-size: .82rem; }
+    .project :global(.academic-links a) { display: inline-flex; align-items: center; min-height: 44px; font-size: .84rem; }
+  }
+</style>

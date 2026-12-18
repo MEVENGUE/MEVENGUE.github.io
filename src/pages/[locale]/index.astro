@@ -1,4 +1,6 @@
 ---
+import BookSculpture from '@/components/BookSculpture.astro';
+import { mathBook, readerUrl } from '@/lib/chapters';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import PlanetPanel from '@/components/PlanetPanel.astro';
 import AcademicProjectList from '@/components/AcademicProjectList.astro';
@@ -13,6 +15,7 @@ export function getStaticPaths() {
 }
 const locale = Astro.params.locale as Locale;
 const copy = t(locale);
+const fr = locale === "fr";
 const projects = await localizedCollection('projects', locale);
 const articles = (await localizedCollection('articles', locale)).slice(0, 3);
 const docs = (await localizedCollection('docs', locale)).slice(0, 4);
@@ -22,7 +25,6 @@ const books = site.books;
 const news = locale === 'fr'
   ? [
       ['Oct 2026', 'Livre 3D « Le Paradis des mathématiques » (FR · EN · AR · ZH).', withBase('/fr/books/paradis-des-mathematiques/')],
-      ['Oct 2026', 'Mise à jour portfolio GitHub académique.', withBase('/fr/')],
       ['2026', 'Essai « La souveraineté du cloud européen » (FR · EN · ZH).', withBase('/fr/books/souverainete-cloud-europeenne/')],
       ['2026', 'Essai « Si Einstein avait eu ChatGPT » (version de travail).', withBase('/fr/books/si-einstein-avait-eu-chatgpt/')],
       ['2025–2027', 'Master Systems & Networks — SUPINFO Paris.', withBase('/fr/#education')],
@@ -30,7 +32,6 @@ const news = locale === 'fr'
     ]
   : [
       ['Oct 2026', '3D book “The Paradise of Mathematics” (FR · EN · AR · ZH).', withBase('/en/books/paradis-des-mathematiques/')],
-      ['Oct 2026', 'Academic GitHub portfolio update.', withBase('/en/')],
       ['2026', 'Essay “European Cloud Sovereignty” (FR · EN · ZH).', withBase('/en/books/souverainete-cloud-europeenne/')],
       ['2026', 'Essay “If Einstein Had Had ChatGPT” (working draft).', withBase('/en/books/si-einstein-avait-eu-chatgpt/')],
       ['2025–2027', 'Master Systems & Networks — SUPINFO Paris.', withBase('/en/#education')],
@@ -38,33 +39,81 @@ const news = locale === 'fr'
     ];
 ---
 <BaseLayout locale={locale}>
-  <section class="profile-hero wrap" id="about">
-    <div class="profile-hero-copy">
-      <h1>{site.name}</h1>
-      <p class="profile-role">{locale === 'fr'
-        ? 'Étudiant ingénieur · Cloud, systèmes et réseaux'
-        : 'Engineering student · Cloud, systems and networks'}</p>
-      <p class="profile-biography">{locale === 'fr'
-        ? 'Je construis et documente des systèmes à l’intersection des infrastructures cloud, des réseaux, de l’automatisation et de la sécurité. Mon parcours relie la formation multidisciplinaire de l’ECAM EPMI au Master Systems & Networks de SUPINFO Paris.'
-        : 'I build and document systems at the intersection of cloud infrastructure, networks, automation and security. My path connects multidisciplinary engineering at ECAM EPMI with the Systems & Networks Master’s programme at SUPINFO Paris.'}</p>
-      <p class="profile-biography">{locale === 'fr'
-        ? 'Ce site rassemble 21 projets vérifiables, des notes techniques, une documentation pratique, un livre 3D de mathématiques et des essais.'
-        : 'This site gathers 21 verifiable projects, technical notes, practical documentation, a 3D mathematics book and essays.'}</p>
-      <div class="quick-links" aria-label={locale === 'fr' ? 'Liens rapides' : 'Quick links'}>
-        <a href={`mailto:${site.email}`}>Email</a>
-        <span>/</span>
-        <a href={site.github}>GitHub</a>
-        <span>/</span>
-        <a href={site.linkedin}>LinkedIn</a>
-        <span>/</span>
-        <a href={withBase(`/${locale}/books/`)}>{copy.nav.books}</a>
-        <span>/</span>
-        <a href={withBase(`/${locale}/about/`)}>{locale === 'fr' ? 'Profil complet' : 'Full profile'}</a>
+  <section class="intro wrap" id="about">
+    <div class="intro-copy">
+      <a class="identity" href={withBase(`/${locale}/about/`)}>
+        <img src={profilePhoto.src} width="50" height="50" alt={site.name} />
+        <span>{fr ? 'Étudiant ingénieur' : 'Engineering student'}<small>SUPINFO Paris</small></span>
+      </a>
+      <h1>Franck<br/><em>Mevengue</em></h1>
+      <p>{fr
+        ? 'Je conçois des infrastructures cloud, j’automatise des systèmes et j’explore les mathématiques en 3D.'
+        : 'I design cloud infrastructure, automate systems and bring mathematics to life in 3D.'}</p>
+      <div class="intro-links">
+        <a class="solid-link" href={withBase(`/${locale}/work/`)}>{copy.explore} <span aria-hidden="true">↗</span></a>
+        <a class="read-link" href={withBase(`/${locale}/books/${mathBook.slug}/`)}>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></svg>
+          {fr ? 'Le livre 3D' : 'The 3D book'}
+        </a>
       </div>
     </div>
-    <figure class="profile-hero-photo">
-      <img src={profilePhoto.src} width={profilePhoto.width} height={profilePhoto.height} alt={locale === 'fr' ? `Portrait de ${site.name}` : `Portrait of ${site.name}`} />
-    </figure>
+    <BookSculpture locale={locale}/>
+  </section>
+  <nav class="wrap index-bar" aria-label={fr?'Sur cette page':'On this page'}>
+    <a href="#projects"><span>{String(projects.length).padStart(2,'0')}</span>{copy.nav.work}</a>
+    <a href="#map"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true"><circle cx="12" cy="12" r="10"/><ellipse cx="12" cy="12" rx="4.5" ry="10"/><path d="M2 12h20M4 6.5q8 3 16 0M4 17.5q8-3 16 0"/></svg>{fr?'Carte 3D':'3D map'}</a>
+    <a href="#book"><span>{String(books.length).padStart(2,'0')}</span>{copy.nav.books}</a>
+    <a href="#education">{copy.education}</a>
+    <a href="#news">{copy.news}</a>
+  </nav>
+
+  <section class="section wrap" id="projects">
+    <div class="academic-section-head">
+      <h2 class="academic-h2">{copy.selectedProjects}</h2>
+      <a class="text-cta" href={withBase(`/${locale}/work/`)}>{locale === 'fr' ? 'Catalogue complet →' : 'Full catalogue →'}</a>
+    </div>
+    <AcademicProjectList entries={selectedProjects} locale={locale} />
+  </section>
+
+  <PlanetPanel locale={locale} />
+
+  <section class="section wrap" id="book">
+    <div class="academic-section-head">
+      <h2 class="academic-h2">{copy.bookSection}</h2>
+      <a class="text-cta" href={withBase(`/${locale}/books/`)}>{locale === 'fr' ? 'Tous les livres →' : 'All books →'}</a>
+    </div>
+    <div class="books-catalog">
+      {books.map((book) => (
+        <article class="book-card book-card-visual" data-kind={book.kind}>
+          <a class="book-card-cover" href={withBase(`/${locale}/books/${book.slug}/`)} aria-label={book.title[locale]}>
+            <img src={withBase(book.cover[locale])} width="960" height="1440" alt={book.title[locale]} loading="lazy" />
+          </a>
+          <div>
+            <h3>{book.title[locale]}</h3>
+            <p>{book.subtitle[locale]}</p>
+            <p class="meta">{book.status[locale]}</p>
+            <div class="quick-links">
+              <a href={withBase(`/${locale}/books/${book.slug}/`)}>{book.kind === 'interactive' ? copy.readInteractive : copy.readPdf}</a>
+              {book.kind === 'interactive' && book.demo ? (
+                <>
+                  <span>/</span>
+                  <a href={readerUrl(locale)}>{locale === 'fr' ? 'Plein écran' : 'Full screen'}</a>
+                </>
+              ) : (
+                <>
+                  <span>/</span>
+                  <a href={withBase(book.pdf.fr)}>Français</a>
+                  <span>/</span>
+                  <a href={withBase(book.pdf.en)}>English</a>
+                  <span>/</span>
+                  <a href={withBase(book.pdf.zh)}>中文</a>
+                </>
+              )}
+            </div>
+          </div>
+        </article>
+      ))}
+    </div>
   </section>
 
   <section class="section wrap" id="news">
@@ -100,55 +149,6 @@ const news = locale === 'fr'
           <span>{locale === 'fr' ? 'Informatique · Électronique · Embarqué · Cloud · Gestion de projet' : 'Software · Electronics · Embedded · Cloud · Project management'}</span>
         </div>
       </article>
-    </div>
-  </section>
-
-  <PlanetPanel locale={locale} />
-
-  <section class="section wrap" id="projects">
-    <div class="academic-section-head">
-      <h2 class="academic-h2">{copy.selectedProjects}</h2>
-      <a class="text-cta" href={withBase(`/${locale}/work/`)}>{locale === 'fr' ? 'Catalogue complet →' : 'Full catalogue →'}</a>
-    </div>
-    <AcademicProjectList entries={selectedProjects} locale={locale} />
-  </section>
-
-  <section class="section wrap" id="book">
-    <div class="academic-section-head">
-      <h2 class="academic-h2">{copy.bookSection}</h2>
-      <a class="text-cta" href={withBase(`/${locale}/books/`)}>{locale === 'fr' ? 'Tous les livres →' : 'All books →'}</a>
-    </div>
-    <div class="books-catalog">
-      {books.map((book) => (
-        <article class="book-card book-card-visual">
-          <a class="book-card-cover" href={withBase(`/${locale}/books/${book.slug}/`)} aria-label={book.title[locale]}>
-            <img src={withBase(book.cover[locale])} width="960" height="1440" alt={book.title[locale]} loading="lazy" />
-          </a>
-          <div>
-            <h3>{book.title[locale]}</h3>
-            <p>{book.subtitle[locale]}</p>
-            <p class="meta">{book.status[locale]}</p>
-            <div class="quick-links">
-              <a href={withBase(`/${locale}/books/${book.slug}/`)}>{book.kind === 'interactive' ? copy.readInteractive : copy.readPdf}</a>
-              {book.kind === 'interactive' && book.demo ? (
-                <>
-                  <span>/</span>
-                  <a href={withBase(book.demo)}>{locale === 'fr' ? 'Plein écran' : 'Full screen'}</a>
-                </>
-              ) : (
-                <>
-                  <span>/</span>
-                  <a href={withBase(book.pdf.fr)}>Français</a>
-                  <span>/</span>
-                  <a href={withBase(book.pdf.en)}>English</a>
-                  <span>/</span>
-                  <a href={withBase(book.pdf.zh)}>中文</a>
-                </>
-              )}
-            </div>
-          </div>
-        </article>
-      ))}
     </div>
   </section>
 

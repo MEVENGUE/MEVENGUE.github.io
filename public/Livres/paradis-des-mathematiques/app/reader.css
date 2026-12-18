@@ -1,0 +1,85 @@
+#reading-progress {
+  position:fixed;inset:0 0 auto;height:3px;z-index:90;pointer-events:none;
+  background:linear-gradient(90deg,#d89a43,#ffe69f);transform-origin:left;
+  transform:scaleX(0);transition:transform .35s;
+}
+#recovery:not([hidden]) {
+  position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;
+  justify-content:center;padding:1.75rem;text-align:center;gap:1.4rem;line-height:1.5;
+  color:#fff9e9;background:radial-gradient(ellipse at top,#205a61,#0a2335);
+}
+#recovery h1 {font:500 clamp(2rem,6vw,4.2rem)/1.08 Georgia,serif;max-width:22ch;margin:0}
+#recovery p {max-width:46ch;margin:0}
+#recovery a,#recovery button,#return-book {
+  font:500 .92rem/1.2 system-ui,sans-serif;border:1px solid #fff9;border-radius:28px;
+  padding:.85rem 1.3rem;cursor:pointer;color:inherit;background:transparent;text-decoration:none;
+}
+#recovery a {background:#ffe5a0;color:#102938;border-color:transparent}
+#return-book {position:fixed;bottom:var(--pad-b,18px);left:var(--pad,18px);z-index:7;color:white;background:#0a2335cc}
+#ui button:focus-visible,#return-book:focus-visible,#recovery :focus-visible {outline:3px solid #efae4c;outline-offset:3px}
+#ui .folio:not(.show) {visibility:hidden}
+body:is(.atelier,.sheet-open,.info-open) #return-book{display:none}
+@media(max-width:1100px){
+  #return-book {top:calc(var(--pad-t,12px) + 6px);bottom:auto;left:var(--pad,12px);height:44px;display:grid;place-items:center;box-sizing:border-box;font-size:.81rem;padding:0 .87rem}
+  html[dir=rtl] #return-book {left:auto;right:var(--pad-r,12px)}
+  body:has(#return-book) #ui .brand {display:none}
+}
+@media(max-width:440px){
+  #return-book {font-size:.76rem;padding-inline:.6rem}
+}
+@media(prefers-reduced-motion:reduce){#reading-progress{transition:none}}
+
+/* Keep the diagram, experiment and page controls distinct on short screens. */
+#ui .folio-stage {overflow-x:hidden; scrollbar-width:thin}
+#ui .viz, #ui .viz > *, #ui .viz .host, #ui .folio-bar-copy {min-width:0;max-width:100%}
+#ui .viz-readout {overflow:auto}
+#ui .viz-controls label {max-width:100%}
+#ui .viz-controls input[type=range] {max-width:100%;min-width:0}
+#ui .folio-bar {flex-wrap:wrap;gap:7px}
+#ui .folio-bar-copy {flex:1 1 124px}
+#ui #folio-read, #reading-panel button {
+  background:#114a4e;color:white;font:500 .86rem system-ui,sans-serif;
+  border-radius:24px;padding:.62rem .95rem;cursor:pointer;border:none;
+}
+#reading-panel {
+  background:#fffaed;color:#142f33;border:0;border-radius:20px;
+  max-width:min(38rem,92vw);width:100%;max-height:88dvh;box-sizing:border-box;
+  padding:clamp(1.3rem,4vw,3rem);margin:auto;text-align:start;
+  font:1.15rem/1.65 Georgia,serif;overflow:auto;overscroll-behavior:contain;
+}
+#reading-panel::backdrop {background:#061a26bc;backdrop-filter:blur(8px)}
+#reading-panel form {text-align:end;margin-bottom:1.4rem}
+#reading-panel small {font:600 .85rem system-ui,sans-serif;color:#90502f}
+#reading-panel h2 {margin:.3em 0;font:500 clamp(1.8rem,4vw,2.4rem)/1.1 Georgia,serif}
+#reading-panel p {margin:.9em 0}
+#reading-panel aside {font:1rem/1.6 system-ui,sans-serif;padding:1em;background:#e6eeea;border-radius:10px}
+#reading-panel :empty {display:none}
+body:has(#return-book) #ui .hint {bottom:calc(var(--pad-b) + 72px)}
+@media(max-width:720px) {
+  #ui .dock {display:flex;justify-content:space-between;align-items:center;gap:3px;height:62px;padding:4px 7px;box-sizing:border-box;border-radius:32px}
+  #ui .dock .info {display:none}
+  #ui .dock .icon {flex:0 0 42px;min-width:0;width:42px;height:44px;border-radius:24px}
+  #ui .dock .dock-lab {display:none}
+  #ui .dock .cta {height:44px;min-width:0;flex:1;overflow:hidden;padding:0 8px;font-size:13px;border-radius:24px}
+  #ui .dock #ctaLabel {text-overflow:ellipsis;overflow:hidden}
+  #ui .hint {bottom:calc(var(--pad-b) + 72px)}
+  #ui .folio:not(.expanded) {bottom:calc(var(--pad-b) + 72px);height:min(35dvh,310px)}
+  #ui .folio #expandFolio, #ui #folio-read {min-height:38px;flex-shrink:0;padding:7px 11px}
+  #ui .folio #expandFolio span {display:none}
+  #ui .folio #folioTitle {font-size:1.07rem;line-height:1.16;white-space:normal}
+  #ui .folio .kicker {letter-spacing:.04em}
+  #ui .folio.expanded {bottom:calc(var(--pad-b) + 70px)}
+  #ui .langbar button {min-width:32px;width:32px}
+  #ui .langbar {gap:0}
+  canvas#c {transform-origin:50% 50%}
+}
+@media (max-width:720px) and (orientation:portrait) {
+  body:has(.folio.show) canvas#c {transform:translateY(-13%) scale(.78)}
+}
+@media(max-height:500px) and (orientation:landscape) {
+  #ui .folio:not(.expanded) {height:auto;bottom:var(--pad-b);top:calc(var(--pad-t) + 50px)}
+  #ui .dock .info {display:none}
+  #ui .dock {display:flex;justify-content:space-between;max-width:46vw}
+  #ui .dock .cta {min-width:0;font-size:.75rem}
+  #ui .dock .dock-lab {display:none}
+}

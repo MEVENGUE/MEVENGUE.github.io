@@ -3,206 +3,118 @@ import type { Locale } from '@/i18n';
 import { t } from '@/i18n';
 import { localizedCollection } from '@/lib/content';
 import { createPlanetManifest } from '@/lib/planet/manifest';
+import '@/planet/panel.css';
 
 const { locale } = Astro.props as { locale: Locale };
 const copy = t(locale);
+const fr = locale === 'fr';
 const projects = await localizedCollection('projects', locale);
 const manifest = createPlanetManifest(projects, locale, copy.planet.zones);
+const zones = manifest.zones.filter(zone => zone.projects.length);
 const serializedManifest = JSON.stringify(manifest).replace(/</g, '\\u003c');
+const number = (i: number) => String(i + 1).padStart(2, '0');
+const controls = [
+  ['zoom-in', fr ? 'Zoom avant' : 'Zoom in', 'M5 12h14M12 5v14'],
+  ['zoom-out', fr ? 'Zoom arrière' : 'Zoom out', 'M5 12h14'],
+  ['reset', fr ? 'Vue d’ensemble' : 'Overview', 'M4 10V4m0 6h6M4 10a8 8 0 1 1 1 7'],
+];
 ---
-<section class="planet-panel" id="map">
+<section class="planet-panel" id="map" aria-labelledby="map-title">
   <div class="wrap">
     <div class="academic-section-head">
-      <h2>{copy.projectMap}</h2>
-      <p class="lead">{copy.projectMapLead}</p>
+      <h2 class="academic-h2" id="map-title">{copy.projectMap}</h2>
+      <p class="atlas-intro">{fr
+        ? `${projects.length} projets répartis en ${zones.length} domaines. Choisissez un domaine pour découvrir les réalisations.`
+        : `${projects.length} projects across ${zones.length} fields. Choose a field to explore the work.`}</p>
     </div>
 
-    <div
-      class="planet-shell planet-shell-compact"
-      data-planet
-      data-copy={JSON.stringify({
-        openProject: copy.planet.openProject,
-        guidedStarted: copy.planet.guidedStarted,
-        guidedStopped: copy.planet.guidedStopped,
-        webglUnavailable: copy.planet.webglUnavailable,
-      })}
-    >
-      <canvas
-        class="planet-canvas"
-        data-planet-canvas
-        tabindex="0"
-        role="img"
-        aria-label={copy.planet.ariaLabel}
-        aria-describedby={`planet-keyboard-help-${locale}`}
-      ></canvas>
-      <p class="sr-only" id={`planet-keyboard-help-${locale}`}>
-        {locale === 'fr'
-          ? 'Utilisez Espace pour la visite guidée. Les liens de la liste ouvrent chaque projet au clavier.'
-          : 'Press Space for the guided tour. Use the list links to open each project with the keyboard.'}
-      </p>
+    <div class="atlas" data-planet data-copy={JSON.stringify(copy.planet)}>
+      <div class="atlas-view">
+        <div class="atlas-stage">
+          <canvas data-planet-canvas tabindex="0" role="group"
+            aria-label={fr ? 'Globe des projets' : 'Project globe'}
+            aria-describedby="atlas-instructions atlas-keys"></canvas>
+          <p class="sr-only" id="atlas-keys">{fr
+            ? 'Flèches pour changer de domaine, plus et moins pour zoomer, Espace pour démarrer ou suspendre la visite, Échap pour revenir à la vue d’ensemble.'
+            : 'Use arrow keys to change field, plus and minus to zoom, Space to start or stop the tour and Escape for the overview.'}</p>
 
-      <svg class="planet-fallback" viewBox="0 0 720 720" role="img" aria-label={copy.planet.ariaLabel}>
-        <defs>
-          <radialGradient id={`planet-ocean-${locale}`} cx="35%" cy="28%">
-            <stop stop-color="#82c9b8"/>
-            <stop offset=".48" stop-color="#19786f"/>
-            <stop offset="1" stop-color="#0a3c3b"/>
-          </radialGradient>
-        </defs>
-        <circle cx="360" cy="360" r="214" fill={`url(#planet-ocean-${locale})`}/>
-        <g fill="#aebd91" stroke="#e9dfc5" stroke-width="2" opacity=".96">
-          <path d="M207 245c45-69 125-108 182-89 34 11 48 40 22 62-24 20-63 20-70 52-6 28 32 48 11 72-23 26-88 18-124-17-24-23-37-52-21-80Z"/>
-          <path d="M381 348c30-31 89-45 130-16 49 34 41 99-8 142-44 39-118 61-144 17-17-29 12-55 24-82 10-22-23-40-2-61Z"/>
-        </g>
-        <g fill="#f1ead8" stroke="#d6ad59" stroke-width="2">
-          <rect x="272" y="208" width="24" height="62"/><rect x="303" y="221" width="31" height="49"/>
-          <rect x="430" y="331" width="26" height="57"/><rect x="462" y="345" width="20" height="43"/>
-        </g>
-      </svg>
+          <svg class="atlas-fallback" viewBox="0 0 480 420" aria-hidden="true">
+            <defs>
+              <radialGradient id="atlas-sea" cx=".28" cy=".29" r=".75">
+                <stop stop-color="#278c9f"/><stop offset=".7" stop-color="#114760"/><stop offset="1" stop-color="#082339"/>
+              </radialGradient>
+              <linearGradient id="atlas-land" x2=".8" y2="1">
+                <stop stop-color="#83e9d8"/><stop offset="1" stop-color="#1b736e"/>
+              </linearGradient>
+              <clipPath id="atlas-disc"><circle cx="240" cy="210" r="151"/></clipPath>
+            </defs>
+            <circle cx="240" cy="210" r="185" fill="none" stroke="#719eab" stroke-opacity=".5" stroke-dasharray="1 6"/>
+            <g fill="none" stroke="#6bccc8">
+              <circle cx="240" cy="210" r="151" fill="url(#atlas-sea)"/>
+              <g stroke-opacity=".3" transform="rotate(-20 240 210)">
+                {[40, 80, 120, 144].map(r => <ellipse cx="240" cy="210" rx={r} ry="151"/>)}
+                {[-3, -2, -1, 0, 1, 2, 3].map(i => <ellipse cx="240" cy={210+i*42} rx={Math.sqrt(151**2-(i*42)**2)} ry="13"/>)}
+              </g>
+            </g>
+            <g clip-path="url(#atlas-disc)" fill="url(#atlas-land)">
+              <path d="M75 132l57-44 66-12 11 19-25 16 26 17-11 17-25 1-24 29 16 31-13 9-27-23-23 4-28-15Z"/>
+              <path d="M151 209l44 3 19 18 26 4-6 28-29 17-9 37-25 20 3-56-25-37Z"/>
+              <path d="M227 125l16-36 45-9 41 22 17-4 58 51-16 67-28 4-24-31-16 12-9-24-34-16-26 6-16-10 15-24Z"/>
+              <path d="M231 183l33-6 28 16 12 23 24-1-21 26 2 28-24 31-15-9-12-47-39-5-8-29Z"/>
+            </g>
+            <g fill="none" stroke="#ffe2a6" stroke-width="1.5">
+              <path d="M135 152Q195 41 277 129Q361 138 347 198Q330 253 276 219Q232 193 186 244Q124 243 135 152ZM135 152Q229 142 276 219"/>
+              <path d="M103 182C-49 355 409 209 442 122Q455 90 364 117" stroke-opacity=".72"/>
+            </g>
+            {[[135,152],[277,129],[347,198],[276,219],[186,244]].map(([x,y]) =>
+              <g><circle cx={x} cy={y} r="10" stroke="#ffe3a7" fill="#163943"/><circle cx={x} cy={y} r="4" fill="#ffe3a7"/></g>)}
+          </svg>
 
-      <div class="planet-labels" aria-hidden="true">
-        {manifest.zones.map((zone) => (
-          <span class="planet-zone-label" data-zone-label={zone.id}>
-            {zone.title}<small>{zone.projects.length}</small>
-          </span>
-        ))}
-        {manifest.projects.map((project) => (
-          <span class="planet-project-label" data-project-label={project.id}>{project.title}</span>
-        ))}
+          <div class="atlas-markers" aria-hidden="true">
+            {zones.map((zone, i) => <button type="button" tabindex="-1" data-zone-label={zone.id}
+              data-hidden title={zone.title}>{number(i)}</button>)}
+          </div>
+        </div>
+
+        <div class="atlas-tools">
+          <span id="atlas-instructions">{fr ? 'Glissez pour tourner le globe' : 'Drag to rotate the globe'}</span>
+          <div class="atlas-buttons">
+            <button type="button" data-tour aria-pressed="false" data-start={copy.planet.guidedTour}
+              data-stop={fr ? 'Arrêter' : 'Stop'}>{copy.planet.guidedTour}</button>
+            <button type="button" data-motion aria-pressed="true" aria-label={fr ? 'Rotation automatique' : 'Auto-rotate'} title={fr ? 'Rotation automatique' : 'Auto-rotate'}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/><path d="M7 5v14l11-7z"/></svg>
+            </button>
+            {controls.map(([action, label, path]) => (
+              <button type="button" {...{['data-' + action]: ''}} aria-label={label} title={label}>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d={path}/></svg>
+              </button>
+            ))}
+            <button type="button" data-sound data-on={copy.soundOn} data-off={copy.soundOff}
+              aria-pressed="false" aria-label={copy.soundOn} title={copy.soundOn}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path d="m16 10 5 5m0-5-5 5"/>
+              </svg>
+            </button>
+          </div>
+        </div>
       </div>
 
-      <div class="planet-controls">
-        <button class="planet-control" type="button" data-tour aria-label={copy.planet.guidedTour} aria-pressed="false">{copy.planet.guidedTour}</button>
-        <button class="planet-control" type="button" data-sound data-on={copy.soundOn} data-off={copy.soundOff} aria-pressed="false">{copy.soundOn}</button>
+      <div class="atlas-directory" aria-label={copy.planet.projectsLabel} role="group">
+        {zones.map((zone, i) => (
+          <details name="atlas-zones" open={i === 0} data-directory-zone={zone.id}>
+            <summary><span>{number(i)}</span>{zone.title}<small>{zone.projects.length}</small></summary>
+            <ul>{zone.projects.map(project => (
+              <li><a href={project.href}>{project.title}<span aria-hidden="true">↗</span></a></li>
+            ))}</ul>
+          </details>
+        ))}
       </div>
       <p class="sr-only" data-planet-status aria-live="polite"></p>
       <script is:inline type="application/json" data-planet-manifest set:html={serializedManifest}></script>
     </div>
-
-    <details class="planet-directory planet-directory-inline">
-      <summary>{copy.planet.projectsLabel} ({manifest.projects.length})</summary>
-      <div class="planet-directory-grid">
-        {manifest.zones.map((zone) => (
-          <section>
-            <h3>
-              <button type="button" data-directory-zone={zone.id}>{zone.title}</button>
-            </h3>
-            <ul>
-              {zone.projects.map((project) => (
-                <li><a href={project.href}>{project.title}</a></li>
-              ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-    </details>
   </div>
 </section>
-
 <script>
-  import type { PlanetEngine } from '@/planet/planet-engine';
-  import type { PlanetManifest, PlanetUiCopy } from '@/planet/types';
-
-  const roots = document.querySelectorAll<HTMLElement>('[data-planet]:not([data-initialized])');
-  roots.forEach((root) => {
-    root.dataset.initialized = 'true';
-    const canvas = root.querySelector<HTMLCanvasElement>('[data-planet-canvas]');
-    const manifestNode = root.querySelector<HTMLScriptElement>('[data-planet-manifest]');
-    const status = root.querySelector<HTMLElement>('[data-planet-status]');
-    const tourButton = root.querySelector<HTMLButtonElement>('[data-tour]');
-    const soundButton = root.querySelector<HTMLButtonElement>('[data-sound]');
-    const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let engine: PlanetEngine | null = null;
-    let audio: AudioContext | null = null;
-    let soundEnabled = localStorage.getItem('fm-planet-sound') === 'on';
-
-    const announce = (message: string) => {
-      if (status) status.textContent = message;
-    };
-    const tone = () => {
-      if (!soundEnabled || !audio) return;
-      const oscillator = audio.createOscillator();
-      const gain = audio.createGain();
-      oscillator.type = 'sine';
-      oscillator.frequency.setValueAtTime(210, audio.currentTime);
-      oscillator.frequency.exponentialRampToValueAtTime(390, audio.currentTime + 0.16);
-      gain.gain.setValueAtTime(0.0001, audio.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.035, audio.currentTime + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, audio.currentTime + 0.2);
-      oscillator.connect(gain).connect(audio.destination);
-      oscillator.start();
-      oscillator.stop(audio.currentTime + 0.21);
-    };
-
-    if (soundButton) {
-      const onLabel = soundButton.dataset.on || 'Enable sound';
-      const offLabel = soundButton.dataset.off || 'Mute sound';
-      const refreshSound = () => {
-        soundButton.setAttribute('aria-pressed', String(soundEnabled));
-        soundButton.textContent = soundEnabled ? offLabel : onLabel;
-      };
-      refreshSound();
-      soundButton.addEventListener('click', async () => {
-        soundEnabled = !soundEnabled;
-        if (soundEnabled) {
-          audio ||= new AudioContext();
-          await audio.resume();
-          tone();
-        } else {
-          await audio?.suspend();
-        }
-        localStorage.setItem('fm-planet-sound', soundEnabled ? 'on' : 'off');
-        refreshSound();
-      });
-    }
-
-    const supportsWebGl = (() => {
-      try {
-        const probe = document.createElement('canvas');
-        return Boolean(probe.getContext('webgl2') || probe.getContext('webgl'));
-      } catch {
-        return false;
-      }
-    })();
-
-    if (canvas && manifestNode?.textContent && !reduced && supportsWebGl) {
-      const manifest = JSON.parse(manifestNode.textContent) as PlanetManifest;
-      const uiCopy = JSON.parse(root.dataset.copy || '{}') as PlanetUiCopy;
-      import('@/planet/planet-engine')
-        .then(({ createPlanetEngine }) => createPlanetEngine({
-          root,
-          canvas,
-          manifest,
-          copy: uiCopy,
-          announce,
-          onTourChange: (active) => tourButton?.setAttribute('aria-pressed', String(active)),
-          sound: tone,
-        }))
-        .then((instance) => {
-          engine = instance;
-          root.closest('.planet-panel')?.querySelectorAll<HTMLElement>('[data-directory-zone]').forEach((button) => {
-            button.addEventListener('click', () => {
-              canvas.focus();
-              if (button.dataset.directoryZone) engine?.focusZone(button.dataset.directoryZone);
-            });
-          });
-        })
-        .catch((error) => {
-          announce(uiCopy.webglUnavailable);
-          console.info('Planet WebGL unavailable; SVG and project directory retained.', error);
-        });
-    }
-
-    tourButton?.addEventListener('click', () => engine?.toggleTour());
-    canvas?.addEventListener('keydown', (event) => {
-      if (event.code === 'Space') {
-        event.preventDefault();
-        engine?.advanceTour();
-      }
-    });
-    document.addEventListener('astro:before-swap', () => {
-      engine?.dispose();
-      audio?.close();
-    }, { once: true });
-  });
+  import { mountPanel } from '@/planet/panel';
+  document.querySelectorAll<HTMLElement>('.atlas[data-planet]').forEach(mountPanel);
 </script>

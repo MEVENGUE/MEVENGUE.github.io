@@ -13,7 +13,8 @@ const englishPath = withBase('/en/');
     <link rel="canonical" href={new URL(defaultPath, Astro.site)} />
     <title>Franck Mevengue</title>
     <script is:inline define:vars={{ defaultPath, englishPath }}>
-      const locale = localStorage.getItem('fm-locale');
+      let locale;
+      try { locale = localStorage.getItem('fm-locale'); } catch {}
       location.replace(locale === 'en' ? englishPath : defaultPath);
     </script>
   </head>

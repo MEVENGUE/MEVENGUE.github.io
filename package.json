@@ -9,11 +9,14 @@
     "preview": "astro preview",
     "check": "astro check",
     "cv:privacy": "node scripts/cv-privacy-check.mjs",
-    "test:privacy": "node tests/privacy/cv-privacy.test.mjs"
+    "test:privacy": "node tests/privacy/cv-privacy.test.mjs",
+    "test:links": "node scripts/check-links.mjs"
   },
   "dependencies": {
     "@astrojs/rss": "latest",
     "@astrojs/sitemap": "latest",
+    "@fontsource-variable/dm-sans": "^5.2.8",
+    "@fontsource-variable/source-serif-4": "^5.2.9",
     "astro": "latest",
     "html2canvas": "^1.4.1",
     "three": "latest"

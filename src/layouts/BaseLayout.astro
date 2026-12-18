@@ -22,7 +22,7 @@ const {
   image = '/og.svg',
   article = false,
 } = Astro.props;
-const canonical = new URL(Astro.url.pathname, Astro.site);
+const canonical = new URL(Astro.url.pathname === '/404/' ? '/404.html' : Astro.url.pathname, Astro.site);
 const alternate = new URL(switchLocalePath(Astro.url.pathname, locale === 'fr' ? 'en' : 'fr'), Astro.site);
 const fullTitle = title.includes(site.name) ? title : `${title} — ${site.name}`;
 const socialImage = new URL(withBase(image), Astro.site);
@@ -57,8 +57,6 @@ const socialImage = new URL(withBase(image), Astro.site);
     <title>{fullTitle}</title>
     <script is:inline>
       document.documentElement.classList.add('js');
-      const savedTheme = localStorage.getItem('fm-theme');
-      if (savedTheme) document.documentElement.dataset.theme = savedTheme;
     </script>
   </head>
   <body>
@@ -83,14 +81,18 @@ const socialImage = new URL(withBase(image), Astro.site);
       });
       menu?.querySelectorAll('a').forEach((link) => link.addEventListener('click', () => setMenu(false)));
       document.addEventListener('keydown', (event) => {
-        if (event.key === 'Escape') setMenu(false);
+        if (event.key === 'Escape' && menu?.hasAttribute('data-open')) { setMenu(false); menuButton?.focus(); }
       });
       document.addEventListener('click', (event) => {
-        if (!event.target.closest('.site-header')) setMenu(false);
+        if (event.target instanceof Element && !event.target.closest('.site-header')) setMenu(false);
       });
+      document.addEventListener('focusin', (event) => {
+        if (event.target instanceof Element && !event.target.closest('.site-header')) setMenu(false);
+      });
+      addEventListener('pageshow', () => setMenu(false));
       compactNav.addEventListener('change', () => setMenu(false));
       document.querySelectorAll('[data-locale]').forEach((link) => link.addEventListener('click', () => {
-        localStorage.setItem('fm-locale', link.dataset.locale);
+        try { localStorage.setItem('fm-locale', link.dataset.locale); } catch {}
       }));
     </script>
   </body>

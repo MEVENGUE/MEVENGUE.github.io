@@ -1,4 +1,5 @@
 ---
+import { readerUrl } from '@/lib/chapters';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { locales, t, type Locale } from '@/i18n';
 import { site } from '@/config/site';
@@ -15,27 +16,27 @@ const books = site.books;
   locale={locale}
   title={copy.nav.books}
   description={locale === 'fr'
-    ? 'Essais de Franck Mevengue : souveraineté du cloud européen et IA.'
-    : 'Essays by Franck Mevengue: European cloud sovereignty and AI.'}
+    ? 'Livres de Franck Mevengue sur les mathématiques, la souveraineté du cloud et l’IA.'
+    : 'Books by Franck Mevengue on mathematics, cloud sovereignty and AI.'}
 >
   <header class="page-hero academic-page-hero">
     <div class="wrap">
       <p class="eyebrow">{copy.bookSection}</p>
       <h1>{copy.nav.books}</h1>
       <p class="lead">{locale === 'fr'
-        ? 'Un livre pop-up 3D et deux essais — à feuilleter, lire en PDF, en français, anglais et chinois.'
-        : 'A 3D pop-up book and two essays — to leaf through or read as PDFs, in French, English and Chinese.'}</p>
+        ? 'Un livre animé en quatre langues et deux essais en français, en anglais et en chinois.'
+        : 'An interactive book in four languages and two essays in French, English and Chinese.'}</p>
     </div>
   </header>
 
   <section class="section wrap books-catalog">
     {books.map((book) => (
-      <article class="book-card book-card-visual">
+      <article class="book-card book-card-visual" data-kind={book.kind}>
         <a class="book-card-cover" href={withBase(`/${locale}/books/${book.slug}/`)} aria-label={book.title[locale]}>
           <img src={withBase(book.cover[locale])} width="960" height="1440" alt={book.title[locale]} loading="lazy" />
         </a>
         <div>
-          <p class="meta">{book.year} · {book.status[locale]}</p>
+          <p class="meta">{book.status[locale]}</p>
           <h2>{book.title[locale]}</h2>
           <p>{book.subtitle[locale]}</p>
           <div class="quick-links">
@@ -43,7 +44,7 @@ const books = site.books;
             {book.kind === 'interactive' && book.demo ? (
               <>
                 <span>/</span>
-                <a href={withBase(book.demo)}>{copy.readInteractive}</a>
+                <a href={readerUrl(locale)}>{copy.readInteractive}</a>
               </>
             ) : (
               <>

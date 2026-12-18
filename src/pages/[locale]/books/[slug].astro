@@ -1,4 +1,5 @@
 ---
+import MathReader from '@/components/MathReader.astro';
 import BaseLayout from '@/layouts/BaseLayout.astro';
 import { locales, t, type Locale } from '@/i18n';
 import { books, bookLanguages, type BookLang } from '@/config/books';
@@ -24,7 +25,6 @@ const subtitle = book.subtitle[locale];
 const status = book.status[locale];
 const idea = book.idea[locale];
 const refuses = book.refuses[locale];
-const demoUrl = withBase(book.demo || book.pdf.fr);
 const editions = bookLanguages.map((lang) => ({
   ...lang,
   title: book.title[lang.id],
@@ -35,6 +35,7 @@ const editions = bookLanguages.map((lang) => ({
 const defaultEdition = editions.find((edition) => edition.id === defaultLang) ?? editions[0];
 ---
 <BaseLayout locale={locale} title={title} description={subtitle}>
+  {interactive ? <MathReader locale={locale}/> : (<>
   <header class="page-hero academic-page-hero">
     <div class="wrap book-hero">
       <div class="book-hero-copy">
@@ -42,11 +43,6 @@ const defaultEdition = editions.find((edition) => edition.id === defaultLang) ??
         <h1>{title}</h1>
         <p class="lead">{subtitle}</p>
         <p class="meta book-status">{status}</p>
-        {interactive ? (
-          <div class="quick-links">
-            <a class="button primary contact-primary" href={demoUrl}>{copy.readInteractive} ↗</a>
-          </div>
-        ) : (
           <div class="book-lang-switch" role="group" aria-label={copy.bookLangs} data-book-langs>
             {editions.map((edition) => (
               <button
@@ -63,7 +59,6 @@ const defaultEdition = editions.find((edition) => edition.id === defaultLang) ??
               </button>
             ))}
           </div>
-        )}
       </div>
       <figure class="book-cover">
         <img data-book-cover src={defaultEdition.cover} width="960" height="1440" alt={title} />
@@ -85,19 +80,12 @@ const defaultEdition = editions.find((edition) => edition.id === defaultLang) ??
 
       <aside class="book-aside">
         <h2>{locale === 'fr' ? 'Lire' : 'Read'}</h2>
-        {interactive ? (
-          <a class="button primary contact-primary" href={demoUrl}>{copy.readInteractive} ↗</a>
-        ) : (
           <a class="button primary contact-primary" data-book-open href={defaultEdition.pdf}>{copy.readPdf} ↗</a>
-        )}
         <p class="meta">{locale === 'fr' ? 'Auteur' : 'Author'}</p>
         <p>{site.name}</p>
         <p class="meta">{locale === 'fr' ? 'Format' : 'Format'}</p>
         <p>{book.format[locale]}</p>
         <p class="meta">{copy.bookLangs}</p>
-        {interactive ? (
-          <p>Français · English · العربية · 中文</p>
-        ) : (
           <p class="book-aside-langs">
             {editions.map((edition, index) => (
               <>
@@ -106,41 +94,10 @@ const defaultEdition = editions.find((edition) => edition.id === defaultLang) ??
               </>
             ))}
           </p>
-        )}
       </aside>
     </div>
   </section>
 
-  {interactive ? (
-    <section class="section wrap book-documents" aria-labelledby="book-preview-title">
-      <header class="document-heading">
-        <div>
-          <p class="eyebrow">03 · 3D</p>
-          <h2 id="book-preview-title">{copy.bookInteractivePreview}</h2>
-        </div>
-        <p class="lead">{locale === 'fr'
-          ? 'Feuilletez le volume dans le navigateur. Les langues FR, EN, AR et ZH sont dans le livre.'
-          : 'Leaf through the volume in the browser. FR, EN, AR and ZH live inside the book.'}</p>
-      </header>
-      <div class="document-stage book-stage book-stage-3d">
-        <div class="document-toolbar">
-          <strong>{title}</strong>
-          <div>
-            <a href={demoUrl} target="_blank" rel="noreferrer">{locale === 'fr' ? 'Plein écran' : 'Full screen'} ↗</a>
-          </div>
-        </div>
-        <div class="book-viewer book-viewer-3d">
-          <iframe
-            src={demoUrl}
-            title={title}
-            loading="lazy"
-            allow="fullscreen"
-            sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-popups-to-escape-sandbox"
-          ></iframe>
-        </div>
-      </div>
-    </section>
-  ) : (
   <section class="section wrap book-documents" aria-labelledby="book-preview-title" data-book-reader>
     <header class="document-heading">
       <div>
@@ -195,7 +152,7 @@ const defaultEdition = editions.find((edition) => edition.id === defaultLang) ??
       </div>
     </div>
   </section>
-  )}
+  </>)}
 </BaseLayout>
 
 <script>
@@ -218,7 +175,11 @@ const defaultEdition = editions.find((edition) => edition.id === defaultLang) ??
     editions.forEach((button) => button.setAttribute('aria-pressed', String(button === tab)));
     langButtons.forEach((button) => button.setAttribute('aria-pressed', String(button.dataset.bookLang === lang)));
 
-    if (frame) frame.src = `${url}#view=FitH&toolbar=1`;
+    if (frame) {
+      frame.title = title + " — PDF";
+      if (fallbackCover) fallbackCover.hidden = true;
+      frame.src = url + "#view=FitH&toolbar=1";
+    }
     if (coverImg) {
       coverImg.src = cover;
       coverImg.alt = title;
@@ -242,7 +203,7 @@ const defaultEdition = editions.find((edition) => edition.id === defaultLang) ??
     link.addEventListener('click', (event) => {
       event.preventDefault();
       selectEdition(link.dataset.bookLangLink || '');
-      document.querySelector('.book-documents')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.querySelector('.book-documents')?.scrollIntoView({ block: 'start' });
     });
   });
 

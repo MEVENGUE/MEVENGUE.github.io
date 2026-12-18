@@ -1,0 +1,138 @@
+---
+import BookSculpture from './BookSculpture.astro';
+import { mathBook, chapterList, readerUrl } from '@/lib/chapters';
+import { withBase } from '@/lib/url';
+import type { Locale } from '@/i18n';
+const {locale} = Astro.props as {locale:Locale};
+const fr = locale==='fr';
+const chapters=chapterList(locale);
+---
+<div data-library>
+  <div class="wrap intro">
+    <div>
+      <a class="eyebrow" href={withBase(`/${locale}/books/`)}>← {fr?'Livres':'Books'}</a>
+      <h1>{mathBook.title[locale]}</h1>
+      <p class="lead">{mathBook.subtitle[locale]}</p>
+      <p class="languages" lang="fr">Français <span lang="en">English</span> <span lang="ar">العربية</span> <span lang="zh">中文</span></p>
+      <div class="intro-links">
+        <a class="solid-link" data-read href={readerUrl(locale)}>{fr?'Ouvrir le livre':'Open the book'} <span aria-hidden="true">↗</span></a>
+        <a class="read-link" href="#chapters">{fr?'Sommaire':'Contents'} ↓</a>
+      </div>
+      <a hidden class="resume" data-resume data-read href={readerUrl(locale)}>
+        {fr?'Reprendre':'Resume'} · <span></span> →
+      </a>
+    </div>
+    <BookSculpture locale={locale}/>
+  </div>
+  <section class="wrap contents" id="chapters">
+    <header>
+      <h2>{fr?'Les dix chapitres':'Ten chapters'}</h2>
+      <p>{fr?'Dépliez les résumés ou ouvrez le livre à la page de votre choix.':'Expand each summary or open the book at a specific page.'}</p>
+    </header>
+    {chapters.map(({number,title,formula,text,url})=>(
+      <div class="spread">
+        <details id={`chapter-${number}`}>
+          <summary>
+            <span class="meta">{String(number).padStart(2,'0')}</span>
+            <strong>{title}</strong>
+            <span class="formula">{formula}</span>
+            <span class="plus" aria-hidden="true">+</span>
+          </summary>
+          <p>{text}</p>
+        </details>
+        <a href={url} data-read data-name={title} aria-label={fr?`Ouvrir le chapitre en 3D · ${title}`:`Open chapter in 3D · ${title}`}>3D ↗</a>
+      </div>
+    ))}
+  </section>
+  <dialog aria-label={mathBook.title[locale]}>
+    <div class="volume-bar">
+      <span>{mathBook.title[locale]}</span>
+      <a data-screen href={readerUrl(locale)} target="_blank" rel="noopener noreferrer">{fr?'Nouvel onglet':'New tab'} ↗</a>
+      <button type="button" autofocus>{fr?'Fermer':'Close'} ×</button>
+    </div>
+    <iframe title={mathBook.title[locale]} allow="fullscreen"
+      sandbox="allow-scripts allow-same-origin allow-pointer-lock allow-popups allow-popups-to-escape-sandbox"></iframe>
+  </dialog>
+</div>
+<script>
+  const library=document.querySelector<HTMLElement>('[data-library]');
+  if(library) {
+    const dialog=library.querySelector('dialog')!;
+    const frame=dialog.querySelector('iframe')!;
+    const screenLink=dialog.querySelector('a')!;
+    const resume=library.querySelector<HTMLAnchorElement>('[data-resume]')!;
+    const syncBookmark=()=>{
+      try {
+        const chapter = Number(localStorage.getItem('fm-chapter'));
+        const link=library.querySelectorAll<HTMLAnchorElement>('a[data-name]')[chapter-1];
+        resume.hidden=!link;
+        if(!link)return;
+        resume.href=link.href;
+        resume.querySelector('span')!.textContent=link.dataset.name!;
+      } catch { resume.hidden=true; }
+    };
+    syncBookmark();
+    window.addEventListener('pageshow',syncBookmark);
+    if(location.hash.startsWith('#chapter-')){
+      const chapter=document.getElementById(location.hash.slice(1));
+      if(chapter instanceof HTMLDetailsElement)chapter.open=true;
+    }
+    library.addEventListener('click',event=>{
+      const a=event.target instanceof Element && event.target.closest<HTMLAnchorElement>('a[data-read],a[data-plate],a.drawing-fallback');
+      if(!a || event.ctrlKey || event.shiftKey || event.altKey || event.metaKey || !dialog.showModal)return;
+      event.preventDefault();
+      screenLink.href=a.href;
+      frame.src=a.href;
+      dialog.showModal();
+    });
+    dialog.querySelector('button')!.addEventListener('click',()=>dialog.close());
+    dialog.addEventListener('close',()=>{frame.removeAttribute('src');syncBookmark()});
+    window.addEventListener('message',e=>{
+      if(!dialog.open || e.source!==frame.contentWindow || e.origin!==location.origin)return;
+      if(e.data==='fm-close')dialog.close();
+      if(e.data==='fm-text'){dialog.close();document.getElementById('chapters')?.scrollIntoView()}
+      if(e.data==='fm-page' && frame.contentWindow)screenLink.href=frame.contentWindow.location.href;
+    });
+  }
+</script>
+<style>
+  .intro h1 {font-size:clamp(2.4rem,4.7vw,4.45rem);letter-spacing:-.055em;line-height:1;overflow-wrap:anywhere}
+  .languages {color:var(--teal);display:flex;align-items:center;gap:1.15rem;flex-wrap:wrap;font-size:.92rem;margin:1.35rem 0 0}
+  .resume:not([hidden]) {display:block;margin-top:1.1rem;color:var(--teal);font-size:.92rem;text-decoration:underline;text-underline-offset:.2rem}
+  header {display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:0 0 2rem}
+  .contents {padding-top:2rem;border-top:1px solid var(--line)}
+  header p {max-width:38ch;color:var(--muted)}
+  .spread {display:flex;gap:2rem;align-items:flex-start;border-top:1px solid var(--line)}
+  details {flex:1;min-width:0}
+  summary {cursor:pointer;min-height:5.5rem;list-style:none;display:grid;grid-template-columns:3rem 1fr auto 1rem;align-items:center;gap:.8rem}
+  summary::-webkit-details-marker{display:none}
+  summary strong {font:500 clamp(1.23rem,2.1vw,1.8rem) var(--serif);letter-spacing:-.035em}
+  summary:hover, details[open] strong {color:var(--teal)}
+  .formula{font:italic 1.1rem Georgia,serif;color:var(--muted);margin-right:3rem}
+  .plus{font-size:1.45rem}
+  details[open] .plus{transform:rotate(45deg)}
+  .spread a {display:grid;place-items:center;min-height:2.75rem;margin-top:1.375rem;padding:0 1.1rem;border-radius:22px;border:1px solid #aebfb7;color:var(--teal);font-weight:550}
+  .spread a:hover {background:var(--teal);color:white}
+  details p {color:var(--muted);margin:0 0 2rem 3.8rem;max-width:56ch}
+  dialog {position:fixed;inset:0;border:none;width:100%;height:100dvh;max-width:none;max-height:none;padding:0;margin:0;background:#0e2330;color:#fffbef}
+  dialog[open]{display:flex;flex-direction:column}
+  :global(html:has(dialog[open])){overflow:hidden}
+  .volume-bar{display:flex;align-items:center;gap:1.5rem;padding:max(.35rem,env(safe-area-inset-top)) 1rem .35rem;font-size:.9rem}
+  .volume-bar span {font:1.1rem var(--serif)}
+  .volume-bar a{margin-left:auto}
+  .volume-bar button{color:inherit;background:#ffffff1a;border:0;border-radius:22px;padding:.5rem 1rem;min-height:40px}
+  iframe{border:0;width:100%;flex:1;min-height:0}
+  @media(max-width:760px){
+    .intro h1 {font-size:clamp(2.25rem,9.3vw,4.1rem)}
+    header{display:block}
+    .volume-bar span{display:none}
+    .volume-bar{padding-inline:.75rem;justify-content:space-between}
+    .volume-bar a{margin:0}
+    .spread{gap:.7rem}
+    .spread a{padding:0 .72rem;font-size:.83rem}
+    summary{grid-template-columns:1.5rem 1fr .9rem;gap:.25rem;padding:.7rem 0}
+    .formula{grid-area:2/2;margin:0;font-size:.93rem}
+    .plus{grid-area:1/3/3}
+    details p{margin-left:1.75rem}
+  }
+</style>

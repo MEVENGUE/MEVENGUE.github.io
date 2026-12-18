@@ -41,8 +41,8 @@ export const books: Book[] = [
       zh: '数学天堂',
     },
     subtitle: {
-      fr: 'Un livre vivant : chaque page déplie une idée, une animation et une construction mathématique.',
-      en: 'A living book: each page unfolds an idea, an animation and a mathematical construction.',
+      fr: 'Tournez les pages, faites pivoter un solide et expérimentez avec les formules de dix chapitres animés.',
+      en: 'Turn the pages, rotate a solid and experiment with formulas across ten animated chapters.',
       zh: '一本会翻页的立体书：每一页展开一个观念、一段动画与一座数学构造。',
     },
     cover: {
@@ -57,22 +57,22 @@ export const books: Book[] = [
     },
     idea: {
       fr: [
-        'Le Paradis des mathématiques est une démonstration interactive : un volume 3D se feuillette comme un vrai livre. Dix chapitres lèvent le nombre d’or, les solides de Platon, Mandelbrot, le tesseract, le hasard, les ondes, les tangentes, les intégrales, les transformations et l’infini.',
-        'Chaque double page associe un texte original, une formule et un atelier. L’ouvrage se lit en français, anglais, arabe et chinois, sans inventer de lien vers un livre papier.',
+        'Le Paradis des mathématiques est une démonstration interactive : un volume 3D se feuillette comme un vrai livre. Dix chapitres explorent le nombre d’or, les solides de Platon, Mandelbrot, le tesseract, le hasard, les ondes, les tangentes, les intégrales, les transformations et l’infini.',
+        'Chaque double page associe un texte original, une formule et un atelier. L’ouvrage se lit en français, anglais, arabe et chinois.',
       ],
       en: [
-        'The Paradise of Mathematics is an interactive demonstration: a 3D volume that turns like a real book. Ten chapters raise the golden ratio, Platonic solids, Mandelbrot, the tesseract, chance, waves, tangents, integrals, transforms and infinity.',
-        'Each spread pairs original writing, a formula and a studio. The work can be read in French, English, Arabic and Chinese, without inventing a print-book URL.',
+        'The Paradise of Mathematics is an interactive demonstration: a 3D volume that turns like a real book. Ten chapters explore the golden ratio, Platonic solids, Mandelbrot, the tesseract, chance, waves, tangents, integrals, transforms and infinity.',
+        'Each spread pairs original writing, a formula and a studio. The work can be read in French, English, Arabic and Chinese.',
       ],
     },
     refuses: {
       fr: [
-        'Copier un livre existant ou inventer une URL d’ouvrage.',
+        'Séparer le dessin de la démonstration.',
         'Réduire les mathématiques à un spectacle sans formule.',
         'Remplacer la lecture par une animation décorative.',
       ],
       en: [
-        'Copying an existing book or inventing a book URL.',
+        'Separating diagrams from proofs.',
         'Reducing mathematics to a spectacle without formulas.',
         'Replacing reading with a decorative animation.',
       ],

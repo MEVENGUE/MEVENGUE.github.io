@@ -5,6 +5,9 @@ import { getPublicCv, resolvePublicContacts } from '../lib/loadPublicCv';
 const { locale } = Astro.props as { locale: CvLocale };
 const cv = getPublicCv();
 const contacts = resolvePublicContacts(cv);
+const certifications = 'certifications' in cv && Array.isArray(cv.certifications)
+  ? cv.certifications.filter((item: unknown): item is string => typeof item === 'string')
+  : [];
 function t(value: { fr: string; en: string }): string;
 function t(value: { fr: string[]; en: string[] }): string[];
 function t(value: { fr: string | string[]; en: string | string[] }) {
@@ -102,11 +105,11 @@ function t(value: { fr: string | string[]; en: string | string[] }) {
         ))}
       </section>
 
-      {cv.certifications?.length > 0 && (
+      {certifications.length > 0 && (
         <section class="cv-section">
-          <h2>{locale === 'fr' ? 'Certifications' : 'Certifications'}</h2>
+          <h2>Certifications</h2>
           <ul>
-            {cv.certifications.map((item) => <li>{item}</li>)}
+            {certifications.map((item) => <li>{item}</li>)}
           </ul>
         </section>
       )}
